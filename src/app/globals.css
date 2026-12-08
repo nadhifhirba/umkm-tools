@@ -1,10 +1,3 @@
-/* Hallmark · shape: app screen (shop shelf board) · genre: editorial · theme: custom
- * paper: oklch(87% 0.042 74) · accent: oklch(45% 0.17 26) · display: Barlow Condensed · body: IBM Plex Sans
- * nav: one rule, wordmark left, four text links right · signature: rack rows with tag prices and a count on the shelf edge · states: hover, focus, active, disabled, empty, alert
- * axes: kraft/barlow/red · posture: committed (kraft carries the page)
- * contrast: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P5 H4 E5 S5 R5 V4 · weakest: V, a bookkeeping app tends toward dashboards; led with the shelf and the tag price instead of a stat card grid */
-
 @import "tailwindcss";
 
 :root {
