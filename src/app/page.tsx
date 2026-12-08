@@ -1,82 +1,140 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Package, Plus, ReceiptText, ShoppingCart, TrendingUp } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
-import { rupiah, isSameDay } from '@/lib/receipt';
+import { formatDateTime, isSameDay, rupiah } from '@/lib/receipt';
+
+const racks = ['Makanan', 'Minuman', 'Jasa', 'Lainnya'];
 
 export default function DashboardPage() {
   const transactions = useAppStore((s) => s.transactions);
   const items = useAppStore((s) => s.items);
 
-  const todayTx = transactions.filter(tx => isSameDay(tx.date));
-  const todayRevenue = todayTx.reduce((s,tx) => s + tx.total, 0);
-  const totalRevenue = transactions.reduce((s,tx) => s + tx.total, 0);
+  const todayTx = transactions.filter((tx) => isSameDay(tx.date));
+  const todayRevenue = todayTx.reduce((sum, tx) => sum + tx.total, 0);
+  const totalRevenue = transactions.reduce((sum, tx) => sum + tx.total, 0);
+
+  const shelf = racks.map((category) => ({
+    category,
+    items: items.filter((item) => item.category === category),
+  }));
+  const filled = shelf.filter((rack) => rack.items.length > 0).length;
 
   return (
-    <div className="space-y-8">
-      {/* Hero — daily overview */}
-      <section className="bg-gradient-to-br from-[#D4784C] to-[#B8653A] p-6 text-white sm:p-8">
-        <div className="grid gap-6 sm:grid-cols-2">
-          <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-              <CalendarDays size={12} /> Hari Ini
-            </span>
-            <div>
-              <div className="text-sm text-white/80">Pendapatan Hari Ini</div>
-              <div className="mt-1 text-4xl font-black">{rupiah(todayRevenue)}</div>
-            </div>
-            <div className="flex gap-4 text-sm text-white/70">
-              <span>{todayTx.length} transaksi</span>
-              <span>{items.length} item katalog</span>
-            </div>
-          </div>
-          <div className="flex items-end justify-end gap-2">
-            <Link href="/calculator" className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-[#D4784C] transition-all hover:bg-white/90">
-              <Plus size={14} className="inline mr-1.5" />Transaksi Baru
+    <div>
+      <section className="hero">
+        <div className="hero-copy settle">
+          <h1>Hari ini di toko</h1>
+          <p className="lede">Semua struk yang kamu simpan hari ini, dijumlahkan jadi satu angka di bawah.</p>
+          <div className="hero-actions">
+            <Link href="/calculator" className="btn btn--primary">
+              Catat transaksi
+            </Link>
+            <Link href="/history" className="btn btn--quiet">
+              Buka riwayat
             </Link>
           </div>
         </div>
+        <div className="hero-figure settle" style={{ '--i': 1 } as CSSProperties}>
+          <p className="label">Pendapatan hari ini</p>
+          <p className="figure">{rupiah(todayRevenue)}</p>
+          <p className="meta">
+            {todayTx.length} struk hari ini, {items.length} barang di rak
+          </p>
+        </div>
       </section>
 
-      {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-4">
-        {[
-          { label:'Transaksi Hari Ini', value:todayTx.length, icon:ShoppingCart },
-          { label:'Pendapatan Hari Ini', value:rupiah(todayRevenue), icon:TrendingUp },
-          { label:'Total Pendapatan', value:rupiah(totalRevenue), icon:ReceiptText },
-          { label:'Item Katalog', value:items.length, icon:Package },
-        ].map(s=>{const I=s.icon;return(
-          <div key={s.label} className="market-card text-center">
-            <I size={18} className="mx-auto mb-2 text-[#D4784C]" />
-            <div className="text-xl font-bold text-[#3D2B1F]">{s.value}</div>
-            <div className="text-[10px] text-[#7A6B5D] uppercase tracking-[0.1em] mt-1">{s.label}</div>
-          </div>
-        )})}
+      <h2 className="sr-only">Ringkasan toko</h2>
+      <div className="tally settle" style={{ '--i': 2 } as CSSProperties}>
+        <div className="tally-cell">
+          <span className="tally-value">{todayTx.length}</span>
+          <span className="tally-label">Struk hari ini</span>
+        </div>
+        <div className="tally-cell">
+          <span className="tally-value">{rupiah(totalRevenue)}</span>
+          <span className="tally-label">Total pendapatan tersimpan</span>
+        </div>
+        <div className="tally-cell">
+          <span className="tally-value">{items.length}</span>
+          <span className="tally-label">Barang di rak</span>
+        </div>
+        <div className="tally-cell">
+          <span className="tally-value">
+            {filled} dari {racks.length}
+          </span>
+          <span className="tally-label">Rak terisi</span>
+        </div>
       </div>
 
-      {/* Recent transactions */}
-      <section>
-        <h2 className="mb-3 text-lg font-bold text-[#3D2B1F]">Transaksi Terbaru</h2>
-        <div className="space-y-2">
-          {transactions.slice(0,5).map(tx=>(
-            <div key={tx.id} className="market-card flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5B8C3E]/10">
-                  <ReceiptText size={14} className="text-[#5B8C3E]" />
+      <section className="section" aria-labelledby="rak-title">
+        <div className="section-head">
+          <h2 id="rak-title">Rak di toko</h2>
+          <Link href="/items" className="section-link">
+            Atur rak
+          </Link>
+        </div>
+        <div className="rak-list rak-list--wall">
+          {shelf.map((rack, index) => {
+            const empty = rack.items.length === 0;
+            return (
+              <div className="rak" key={rack.category}>
+                <div className="rak-head">
+                  <h3 className="rak-name">
+                    Rak {index + 1} · {rack.category}
+                  </h3>
+                  <span className="rak-count" data-empty={empty}>
+                    {empty ? 'Rak kosong' : `${rack.items.length} barang`}
+                  </span>
                 </div>
-                <div>
-                  <p className="text-sm font-semibold">{tx.items?.length || 0} item</p>
-                  <p className="text-[10px] text-[#7A6B5D]">{new Date(tx.date).toLocaleDateString('id-ID')}</p>
+                <div className="rak-row" data-empty={empty}>
+                  {rack.items.slice(0, 4).map((item) => (
+                    <div className="crate" key={item.id}>
+                      <span className="crate-name">{item.name}</span>
+                      <span className="tag">{rupiah(item.price)}</span>
+                    </div>
+                  ))}
+                  {rack.items.length > 4 ? (
+                    <span className="rak-empty">+{rack.items.length - 4} barang lain di rak ini</span>
+                  ) : null}
+                  {empty ? <span className="rak-empty">Belum ada barang, isi rak dari katalog.</span> : null}
                 </div>
               </div>
-              <span className="text-sm font-bold text-[#5B8C3E]">{rupiah(tx.total)}</span>
-            </div>
-          ))}
-          {transactions.length === 0 && (
-            <div className="market-card p-8 text-center text-[#7A6B5D]">Belum ada transaksi.</div>
-          )}
+            );
+          })}
         </div>
+      </section>
+
+      <section className="section" aria-labelledby="struk-title">
+        <div className="section-head">
+          <h2 id="struk-title">Struk terakhir</h2>
+          <Link href="/history" className="section-link">
+            Semua struk
+          </Link>
+        </div>
+        {transactions.length === 0 ? (
+          <div className="empty">
+            <strong>Belum ada struk</strong>
+            <p>Struk pertama muncul di sini begitu transaksi disimpan dari kasir.</p>
+            <Link href="/calculator" className="btn btn--sm">
+              Buka kasir
+            </Link>
+          </div>
+        ) : (
+          <ul className="ledger">
+            {transactions.slice(0, 5).map((tx) => (
+              <li className="ledger-row" key={tx.id}>
+                <div className="ledger-what">
+                  <span className="ledger-title">{tx.items.length} barang</span>
+                  <span className="ledger-sub">
+                    {tx.customerName || 'Pelanggan umum'} · {formatDateTime(tx.date)}
+                  </span>
+                </div>
+                <span className="ledger-total">{rupiah(tx.total)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

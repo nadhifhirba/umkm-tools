@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Edit3, Plus, Trash2, Package } from 'lucide-react';
 import { useAppStore } from '@/lib/store';
 import { rupiah } from '@/lib/receipt';
 
@@ -28,13 +27,17 @@ export default function ItemsPage() {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const [tone, setTone] = useState<'ok' | 'alert'>('ok');
 
-  const grouped = useMemo(() => {
-    return categories.map((category) => ({
-      category,
-      items: items.filter((item) => item.category === category),
-    }));
-  }, [items]);
+  const shelf = useMemo(
+    () =>
+      categories.map((category, index) => ({
+        category,
+        rack: index + 1,
+        items: items.filter((item) => item.category === category),
+      })),
+    [items],
+  );
 
   const startEdit = (id: string) => {
     const target = items.find((item) => item.id === id);
@@ -46,23 +49,27 @@ export default function ItemsPage() {
       price: String(target.price),
       category: target.category as FormState['category'],
     });
-    setMessage(`Mode edit aktif untuk ${target.name}.`);
+    setTone('ok');
+    setMessage(`Mengubah ${target.name}. Simpan kalau sudah benar.`);
   };
 
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setMessage('');
   };
 
   const saveItem = () => {
     if (!form.name.trim()) {
-      setMessage('Nama item wajib diisi.');
+      setTone('alert');
+      setMessage('Nama barang wajib diisi.');
       return;
     }
 
     const price = Number(form.price);
     if (!Number.isFinite(price) || price <= 0) {
-      setMessage('Harga harus lebih dari 0.');
+      setTone('alert');
+      setMessage('Harga harus lebih dari nol.');
       return;
     }
 
@@ -72,163 +79,159 @@ export default function ItemsPage() {
         price,
         category: form.category,
       });
-      setMessage('Item berhasil diperbarui.');
+      setTone('ok');
+      setMessage(`${form.name.trim()} sudah diperbarui.`);
     } else {
       addItem({
         name: form.name.trim(),
         price,
         category: form.category,
       });
-      setMessage('Item baru berhasil ditambahkan.');
+      setTone('ok');
+      setMessage(`${form.name.trim()} masuk ke ${form.category}.`);
     }
 
-    resetForm();
+    setEditingId(null);
+    setForm(emptyForm);
   };
 
   return (
-    <div className="space-y-4">
-      <section className="glass rounded-[28px] p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-orange-400/70">Manajemen item</p>
-            <h2 className="mt-2 text-2xl font-semibold text-white">Kelola katalog produk dan jasa</h2>
-            <p className="mt-2 text-sm text-slate-400">Tambah, ubah, atau hapus item agar kasir selalu siap dipakai.</p>
-          </div>
-          <div className="rounded-2xl border border-orange-500/20 bg-orange-500/10 p-3 text-orange-300">
-            <Package size={20} />
-          </div>
-        </div>
-        {message ? <p className="status-in mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
-      </section>
+    <div>
+      <div className="page-head">
+        <h1>Rak barang</h1>
+        <p className="lede">Satu rak untuk satu kategori. Ubah harga di sini tanpa menyentuh struk yang sudah tersimpan.</p>
+      </div>
 
-      <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="glass rounded-[28px] p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/15 text-orange-400">
-              {editingId ? <Edit3 size={18} /> : <Plus size={18} />}
-            </div>
-            <div>
-              <p className="font-semibold text-white">{editingId ? 'Edit item' : 'Tambah item baru'}</p>
-              <p className="text-sm text-slate-400">Semua harga memakai Rupiah.</p>
-            </div>
+      <div className="catalog">
+        <section className="editor" aria-labelledby="editor-title">
+          <div className="editor-head">
+            <h2 className="editor-title" id="editor-title">
+              {editingId ? 'Ubah barang' : 'Tambah barang'}
+            </h2>
+            <p className="meta">
+              {editingId
+                ? 'Nama dan harga baru dipakai untuk transaksi berikutnya.'
+                : 'Isi nama, harga, lalu pilih rak tempat barang disimpan.'}
+            </p>
           </div>
 
-          <div className="mt-4 space-y-3">
-            <label className="space-y-2 text-sm">
-              <span className="text-slate-300">Nama item</span>
-              <input
-                value={form.name}
-                onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                aria-describedby="item-name-hint"
-                className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
-              />
-            </label>
+          <label className="field">
+            <span>Nama barang</span>
+            <input
+              name="nama-barang"
+              autoComplete="off"
+              type="text"
+              value={form.name}
+              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
+              placeholder="Roti bakar"
+            />
+          </label>
 
-            <label className="space-y-2 text-sm">
-              <span className="text-slate-300">Harga</span>
-              <input
-                value={form.price}
-                onChange={(event) => setForm((current) => ({ ...current, price: event.target.value.replace(/[^\d]/g, '') }))}
-                inputMode="numeric"
-                aria-describedby="item-price-hint"
-                className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
-              />
-            </label>
+          <label className="field">
+            <span>Harga</span>
+            <input
+              name="harga"
+              inputMode="numeric"
+              autoComplete="off"
+              type="text"
+              value={form.price}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, price: event.target.value.replace(/[^\d]/g, '') }))
+              }
+              placeholder="25000"
+            />
+          </label>
 
-            <label className="space-y-2 text-sm">
-              <span className="text-slate-300">Kategori</span>
-              <select
-                value={form.category}
-                onChange={(event) => setForm((current) => ({ ...current, category: event.target.value as FormState['category'] }))}
-                className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <label className="field">
+            <span>Rak</span>
+            <select
+              name="rak"
+              value={form.category}
+              onChange={(event) =>
+                setForm((current) => ({ ...current, category: event.target.value as FormState['category'] }))
+              }
+            >
+              {categories.map((category) => (
+                <option key={ category } value={category}>
+                  {category}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            <div className="grid gap-3 sm:grid-cols-2 text-xs text-slate-400">
-              <p id="item-name-hint">Contoh: Roti Bakar</p>
-              <p id="item-price-hint">Angka saja, contoh: 25000</p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={saveItem}
-                className="touch-target inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-400"
-              >
-                <Check size={16} />
-                {editingId ? 'Simpan Perubahan' : 'Tambah Item'}
-              </button>
-              <button
-                type="button"
-                onClick={resetForm}
-                className="touch-target inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 font-semibold text-slate-200 transition hover:border-orange-500/40 hover:bg-orange-500/10"
-              >
-                Batal
-              </button>
-            </div>
+          <div className="editor-actions">
+            <button type="button" onClick={saveItem} className="btn btn--primary btn--wide">
+              {editingId ? 'Simpan perubahan' : 'Tambah ke rak'}
+            </button>
+            <button type="button" onClick={resetForm} className="btn btn--wide">
+              {editingId ? 'Batalkan ubahan' : 'Kosongkan isian'}
+            </button>
           </div>
-        </div>
 
-        <div className="space-y-4">
-          {grouped.map((group) => (
-            <section key={group.category} className="glass rounded-[28px] p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-white">{group.category}</p>
-                  <p className="text-sm text-slate-400">{group.items.length} item</p>
-                </div>
-                <div className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-slate-300">
-                  {group.category}
-                </div>
-              </div>
+          {message ? (
+            <p className="notice" data-tone={tone} role="status">
+              {message}
+            </p>
+          ) : (
+            <p className="hint">Harga memakai rupiah, tulis angkanya saja.</p>
+          )}
+        </section>
 
-              <div className="mt-4 space-y-3">
-                {group.items.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-white/10 bg-white/5 p-4 text-sm text-slate-400">
-                    Belum ada item di kategori ini.
+        <section aria-labelledby="daftar-rak-title">
+          <h2 className="sr-only" id="daftar-rak-title">
+            Isi rak
+          </h2>
+          <div className="rak-list">
+            {shelf.map((group) => {
+              const empty = group.items.length === 0;
+              return (
+                <div className="rak" key={ group.category }>
+                  <div className="rak-head">
+                    <h3 className="rak-name">
+                      Rak {group.rack} · {group.category}
+                    </h3>
+                    <span className="rak-count" data-empty={empty}>
+                      {empty ? 'Rak kosong' : `${group.items.length} barang`}
+                    </span>
                   </div>
-                ) : (
-                  group.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-col gap-3 rounded-[22px] border border-white/10 bg-slate-900/80 p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div>
-                        <p className="font-semibold text-white">{item.name}</p>
-                        <p className="mt-1 text-sm text-orange-300">{rupiah(item.price)}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(item.id)}
-                          className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-orange-500/40 hover:bg-orange-500/10"
-                        >
-                          <Edit3 size={15} />
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.id)}
-                          className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-semibold text-rose-200 hover:border-rose-400/40 hover:bg-rose-500/10"
-                        >
-                          <Trash2 size={15} />
-                          Hapus
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-          ))}
-        </div>
-      </section>
+                  <div className="rak-row rak-row--stack" data-empty={empty}>
+                    {empty ? (
+                      <span className="rak-empty">Belum ada barang di rak ini.</span>
+                    ) : (
+                      group.items.map((item) => (
+                        <div className="item-row" key={ item.id }>
+                          <div>
+                            <p className="item-name">{item.name}</p>
+                            <span className="tag">{rupiah(item.price)}</span>
+                          </div>
+                          <div className="item-actions">
+                            <button
+                              type="button"
+                              onClick={() => startEdit(item.id)}
+                              className="btn btn--sm"
+                              aria-label={`Ubah ${item.name}`}
+                            >
+                              Ubah
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => removeItem(item.id)}
+                              className="btn btn--sm btn--danger"
+                              aria-label={`Hapus ${item.name}`}
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

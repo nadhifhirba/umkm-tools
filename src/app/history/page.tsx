@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download, History, Trash2 } from 'lucide-react';
-import { SearchIcon } from '@/components/Icons';
+import { SearchIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import { buildWhatsappMessage, formatDateTime, rupiah } from '@/lib/receipt';
 
@@ -12,13 +11,13 @@ export default function HistoryPage() {
 
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(transactions[0]?.id ?? null);
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     if (!selectedId && transactions[0]?.id) {
       setSelectedId(transactions[0].id);
     }
   }, [selectedId, transactions]);
-  const [message, setMessage] = useState('');
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -34,139 +33,137 @@ export default function HistoryPage() {
     if (typeof window !== 'undefined') {
       window.open(waUrl, '_blank', 'noopener,noreferrer');
     }
-    setMessage('Struk transaksi sudah disiapkan untuk WhatsApp.');
+    setMessage('Struk dibuka di WhatsApp, pesannya siap dikirim.');
+  };
+
+  const removeSelected = () => {
+    if (!selected) return;
+    removeTransaction(selected.id);
+    setSelectedId(null);
+    setMessage('');
   };
 
   return (
-    <div className="space-y-4">
-      <section className="glass rounded-[28px] p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-orange-400/70">Riwayat transaksi</p>
-            <h2 className="mt-2 text-2xl font-semibold text-white">Lihat order yang sudah tersimpan</h2>
-            <p className="mt-2 text-sm text-slate-400">Cari berdasarkan nama pelanggan, lalu buka detail atau ekspor ke WhatsApp.</p>
-          </div>
-          <div className="rounded-2xl border border-orange-500/20 bg-orange-500/10 p-3 text-orange-300">
-            <History size={20} />
-          </div>
-        </div>
-        {message ? <p className="status-in mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
-      </section>
+    <div>
+      <div className="page-head">
+        <h1>Buku struk</h1>
+        <p className="lede">Cari nama pelanggan, buka struknya, kirim ulang kalau pembeli minta salinan.</p>
+      </div>
 
-      <label className="glass flex items-center gap-3 rounded-[28px] px-4 py-3">
-        <SearchIcon size={18} className="text-slate-400" />
-        <span className="sr-only">Cari transaksi berdasarkan nama pelanggan</span>
-        <input
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-full bg-transparent text-sm text-white outline-none"
-        />
-      </label>
+      <div className="book">
+        <div>
+          <h2 className="sr-only">Daftar struk</h2>
+          <label className="search">
+            <SearchIcon size={18} />
+            <span className="sr-only">Cari struk berdasarkan nama pelanggan</span>
+            <input
+              name="cari-pelanggan"
+              type="search"
+              autoComplete="off"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Cari nama pelanggan"
+            />
+          </label>
 
-      <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-        <div className="space-y-3">
-          {filtered.length === 0 ? (
-            <div className="glass rounded-[28px] p-5 text-sm text-slate-400">Belum ada transaksi yang cocok dengan pencarian.</div>
-          ) : (
-            filtered.map((transaction) => (
-              <button
-                key={transaction.id}
-                type="button"
-                onClick={() => setSelectedId(transaction.id)}
-                className={`glass w-full rounded-[28px] p-4 text-left transition ${
-                  selected?.id === transaction.id ? 'border-orange-500/50 bg-orange-500/10' : 'hover:border-orange-500/30 hover:bg-white/[0.06]'
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-white">{transaction.customerName || 'Pelanggan umum'}</p>
-                    <p className="mt-1 text-sm text-slate-400">{formatDateTime(transaction.date)}</p>
+          <div className="slip-list">
+            {filtered.length === 0 ? (
+              <div className="empty">
+                <strong>Tidak ada struk yang cocok</strong>
+                <p>Coba nama lain, atau catat transaksi baru dari kasir.</p>
+              </div>
+            ) : (
+              filtered.map((transaction) => (
+                <button
+                  key={ transaction.id }
+                  type="button"
+                  onClick={() => setSelectedId(transaction.id)}
+                  aria-pressed={selected?.id === transaction.id}
+                  className="slip-item"
+                >
+                  <div className="slip-item-top">
+                    <span className="slip-item-name">{transaction.customerName || 'Pelanggan umum'}</span>
+                    <span className="slip-item-total">{rupiah(transaction.total)}</span>
                   </div>
-                  <p className="text-lg font-semibold text-orange-300">{rupiah(transaction.total)}</p>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3 text-sm text-slate-400">
-                  <span>{transaction.items.length} item</span>
-                  <span>{transaction.note || 'Tanpa catatan'}</span>
-                </div>
-              </button>
-            ))
-          )}
+                  <div className="slip-item-meta">
+                    <span>{formatDateTime(transaction.date)}</span>
+                    <span>
+                      {transaction.items.length} barang
+                      {transaction.note ? `, ${transaction.note}` : ''}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
         </div>
 
-        <div className="glass rounded-[28px] p-4">
+        <div className="detail-sticky">
           {selected ? (
-            <>
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.35em] text-orange-400/70">Detail transaksi</p>
-                  <h3 className="mt-2 text-xl font-semibold text-white">{selected.customerName || 'Pelanggan umum'}</h3>
-                  <p className="mt-1 text-sm text-slate-400">{formatDateTime(selected.date)}</p>
+            <div className="detail">
+              <article className="desk slip" aria-labelledby="detail-title">
+                <div className="slip-head">
+                  <h2 className="slip-brand" id="detail-title">
+                    {selected.customerName || 'Pelanggan umum'}
+                  </h2>
+                  <span className="slip-date">{formatDateTime(selected.date)}</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={exportTransaction}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-400"
-                >
-                  <Download size={16} />
-                  Export WA
-                </button>
-              </div>
 
-              <div className="mt-4 space-y-3 rounded-[24px] border border-white/10 bg-slate-950/80 p-4">
-                {selected.items.map((item) => (
-                  <div key={`${selected.id}-${item.name}`} className="flex items-center justify-between gap-3 text-sm">
-                    <div>
-                      <p className="font-medium text-white">{item.name}</p>
-                      <p className="text-slate-400">
-                        {item.qty} x {rupiah(item.price)}
-                      </p>
-                    </div>
-                    <p className="font-semibold text-orange-300">{rupiah(item.qty * item.price)}</p>
+                <ul className="slip-lines">
+                  {selected.items.map((item) => (
+                    <li className="slip-line" key={ item.name }>
+                      <div>
+                        <p className="slip-name">{item.name}</p>
+                        <p className="slip-unit">
+                          {item.qty} × {rupiah(item.price)}
+                        </p>
+                      </div>
+                      <p className="slip-line-total">{rupiah(item.qty * item.price)}</p>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="pair-total">
+                  <div className="pair-row">
+                    <span>Jumlah barang</span>
+                    <span>{selected.items.length}</span>
                   </div>
-                ))}
-              </div>
+                  <div className="pair-row">
+                    <span>Catatan</span>
+                    <span>{selected.note || 'Tidak ada'}</span>
+                  </div>
+                </div>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-[22px] border border-white/10 bg-white/5 p-4">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Total</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{rupiah(selected.total)}</p>
+                <div className="slip-total">
+                  <span>Total</span>
+                  <span>{rupiah(selected.total)}</span>
                 </div>
-                <div className="rounded-[22px] border border-white/10 bg-white/5 p-4">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Item</p>
-                  <p className="mt-2 text-lg font-semibold text-white">{selected.items.length}</p>
-                </div>
-                <div className="rounded-[22px] border border-white/10 bg-white/5 p-4">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-400">Catatan</p>
-                  <p className="mt-2 text-sm font-medium text-white">{selected.note || 'Tidak ada catatan'}</p>
-                </div>
-              </div>
+              </article>
 
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={exportTransaction}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-orange-400"
-                >
-                  <Download size={16} />
-                  Kirim WhatsApp
+              <div className="detail-actions">
+                <button className="btn btn--primary" type="button" onClick={exportTransaction}>
+                  Kirim ulang struk
                 </button>
-                <button
-                  type="button"
-                  onClick={() => removeTransaction(selected.id)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-rose-200 transition hover:border-rose-400/40 hover:bg-rose-500/10"
-                >
-                  <Trash2 size={16} />
-                  Hapus Transaksi
+                <button type="button" onClick={removeSelected} className="btn btn--danger">
+                  <TrashIcon size={15} />
+                  Hapus struk
                 </button>
               </div>
-            </>
+
+              {message ? (
+                <p className="notice" role="status">
+                  {message}
+                </p>
+              ) : null}
+            </div>
           ) : (
-            <div className="rounded-[24px] border border-dashed border-white/10 bg-white/5 p-6 text-sm text-slate-400">
-              Pilih transaksi dari daftar untuk melihat detail dan menyiapkan ekspor WhatsApp.
+            <div className="empty">
+              <strong>Belum ada struk dipilih</strong>
+              <p>Struk yang dipilih muncul di sini, lengkap dengan barang dan totalnya.</p>
             </div>
           )}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
