@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Download, History, Search, Trash2 } from 'lucide-react';
+import { Download, History, Trash2 } from 'lucide-react';
+import { SearchIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import { buildWhatsappMessage, formatDateTime, rupiah } from '@/lib/receipt';
 
@@ -49,16 +50,16 @@ export default function HistoryPage() {
             <History size={20} />
           </div>
         </div>
-        {message ? <p className="mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
+        {message ? <p className="status-in mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
       </section>
 
       <label className="glass flex items-center gap-3 rounded-[28px] px-4 py-3">
-        <Search size={18} className="text-slate-400" />
+        <SearchIcon size={18} className="text-slate-400" />
+        <span className="sr-only">Cari transaksi berdasarkan nama pelanggan</span>
         <input
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Cari nama pelanggan..."
-          className="w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+          className="w-full bg-transparent text-sm text-white outline-none"
         />
       </label>
 

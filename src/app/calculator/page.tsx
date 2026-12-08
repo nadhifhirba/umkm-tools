@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Minus, Plus, Printer, Receipt, Send, Trash2 } from 'lucide-react';
+import { Printer, Receipt } from 'lucide-react';
+import { MinusIcon, PlusIcon, SendIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import {
   buildWhatsappMessage,
@@ -112,7 +113,7 @@ export default function CalculatorPage() {
             <Receipt size={20} />
           </div>
         </div>
-        {status ? <p className="mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{status}</p> : null}
+        {status ? <p className="status-in mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{status}</p> : null}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
@@ -156,7 +157,7 @@ export default function CalculatorPage() {
               onClick={() => setCart([])}
               className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-orange-500/40 hover:bg-orange-500/10"
             >
-              <Trash2 size={14} />
+              <TrashIcon size={14} />
               Kosongkan
             </button>
           </div>
@@ -177,9 +178,10 @@ export default function CalculatorPage() {
                     <button
                       type="button"
                       onClick={() => removeFromCart(item.name)}
+                      aria-label={`Hapus ${item.name} dari keranjang`}
                       className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 hover:border-orange-500/40 hover:text-orange-200"
                     >
-                      <Trash2 size={15} />
+                      <TrashIcon size={15} />
                     </button>
                   </div>
 
@@ -188,17 +190,19 @@ export default function CalculatorPage() {
                       <button
                         type="button"
                         onClick={() => changeQty(item.name, -1)}
+                        aria-label={`Kurangi jumlah ${item.name}`}
                         className="touch-target flex min-w-11 items-center justify-center rounded-l-2xl px-3 text-orange-300 hover:bg-orange-500/10"
                       >
-                        <Minus size={16} />
+                        <MinusIcon size={16} />
                       </button>
-                      <div className="min-w-12 px-4 py-3 text-center text-sm font-semibold text-white">{item.qty}</div>
+                      <div className="min-w-12 px-4 py-3 text-center text-sm font-semibold text-white" aria-live="polite">{item.qty}</div>
                       <button
                         type="button"
                         onClick={() => changeQty(item.name, 1)}
+                        aria-label={`Tambah jumlah ${item.name}`}
                         className="touch-target flex min-w-11 items-center justify-center rounded-r-2xl px-3 text-orange-300 hover:bg-orange-500/10"
                       >
-                        <Plus size={16} />
+                        <PlusIcon size={16} />
                       </button>
                     </div>
                     <p className="text-sm font-semibold text-orange-300">{rupiah(item.price * item.qty)}</p>
@@ -215,7 +219,7 @@ export default function CalculatorPage() {
                 <input
                   value={customerName}
                   onChange={(event) => setCustomerName(event.target.value)}
-                  placeholder="Contoh: Budi"
+                  aria-describedby="customer-hint"
                   className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
                 />
               </label>
@@ -224,10 +228,14 @@ export default function CalculatorPage() {
                 <input
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
-                  placeholder="Contoh: tanpa es"
+                  aria-describedby="note-hint"
                   className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
                 />
               </label>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 text-xs text-slate-400">
+              <p id="customer-hint">Contoh: Budi</p>
+              <p id="note-hint">Contoh: tanpa es</p>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-[1fr_0.7fr]">
@@ -237,7 +245,6 @@ export default function CalculatorPage() {
                   value={discountValue}
                   onChange={(event) => setDiscountValue(formatNumberInput(event.target.value))}
                   inputMode="numeric"
-                  placeholder="0"
                   className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
                 />
               </label>
@@ -300,7 +307,7 @@ export default function CalculatorPage() {
               onClick={handleSaveAndWhatsapp}
               className="touch-target inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 font-semibold text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-400"
             >
-              <Send size={16} />
+              <SendIcon size={16} />
               Simpan & Kirim WhatsApp
             </button>
 

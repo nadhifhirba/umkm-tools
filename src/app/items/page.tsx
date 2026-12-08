@@ -98,7 +98,7 @@ export default function ItemsPage() {
             <Package size={20} />
           </div>
         </div>
-        {message ? <p className="mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
+        {message ? <p className="status-in mt-4 rounded-2xl border border-orange-500/20 bg-orange-500/10 px-4 py-3 text-sm text-orange-200">{message}</p> : null}
       </section>
 
       <section className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
@@ -119,7 +119,7 @@ export default function ItemsPage() {
               <input
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="Contoh: Roti Bakar"
+                aria-describedby="item-name-hint"
                 className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
               />
             </label>
@@ -130,7 +130,7 @@ export default function ItemsPage() {
                 value={form.price}
                 onChange={(event) => setForm((current) => ({ ...current, price: event.target.value.replace(/[^\d]/g, '') }))}
                 inputMode="numeric"
-                placeholder="25000"
+                aria-describedby="item-price-hint"
                 className="touch-target w-full rounded-2xl border border-white/10 bg-black/20 px-4 text-white outline-none transition focus:border-orange-500/60"
               />
             </label>
@@ -149,6 +149,11 @@ export default function ItemsPage() {
                 ))}
               </select>
             </label>
+
+            <div className="grid gap-3 sm:grid-cols-2 text-xs text-slate-400">
+              <p id="item-name-hint">Contoh: Roti Bakar</p>
+              <p id="item-price-hint">Angka saja, contoh: 25000</p>
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <button

@@ -16,7 +16,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Hero — daily overview */}
-      <section className="marketet-card bg-gradient-to-br from-[#D4784C] to-[#B8653A] p-6 text-white sm:p-8">
+      <section className="bg-gradient-to-br from-[#D4784C] to-[#B8653A] p-6 text-white sm:p-8">
         <div className="grid gap-6 sm:grid-cols-2">
           <div className="space-y-3">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur-sm">
