@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { CartItem, CatalogItem, Transaction } from './receipt';
+import type { CatalogItem, Transaction } from './receipt';
 import { makeId } from './receipt';
 
 const memoryStorage = (() => {
@@ -26,25 +26,71 @@ type UpdateItemInput = Partial<Omit<CatalogItem, 'id'>>;
 type StoreState = {
   transactions: Transaction[];
   items: CatalogItem[];
+  seeded: boolean;
   addTransaction: (transaction: AddTransactionInput) => void;
   removeTransaction: (id: string) => void;
   addItem: (item: Omit<CatalogItem, 'id'>) => void;
   removeItem: (id: string) => void;
   updateItem: (id: string, updates: UpdateItemInput) => void;
+  setStock: (id: string, stock: number) => void;
+  seedDemoSales: () => void;
 };
 
-const demoItems: CatalogItem[] = [
-  { id: makeId('item'), name: 'Nasi Goreng', price: 18000, category: 'Makanan' },
-  { id: makeId('item'), name: 'Mie Goreng', price: 17000, category: 'Makanan' },
-  { id: makeId('item'), name: 'Ayam Geprek', price: 22000, category: 'Makanan' },
-  { id: makeId('item'), name: 'Es Teh Manis', price: 7000, category: 'Minuman' },
-  { id: makeId('item'), name: 'Es Kopi Susu', price: 15000, category: 'Minuman' },
-  { id: makeId('item'), name: 'Jus Alpukat', price: 20000, category: 'Minuman' },
-  { id: makeId('item'), name: 'Jasa Antar', price: 10000, category: 'Jasa' },
-  { id: makeId('item'), name: 'Jasa Bungkus', price: 3000, category: 'Jasa' },
-  { id: makeId('item'), name: 'Kerupuk', price: 5000, category: 'Lainnya' },
-  { id: makeId('item'), name: 'Paket Hemat', price: 30000, category: 'Lainnya' },
+type Row = [string, number, string, number, number, string];
+
+const rows: Row[] = [
+  ['Beras Ramos 5 kg', 72500, 'Sembako', 11, 4, 'karung'],
+  ['Minyak Goreng 1 L', 18500, 'Sembako', 24, 8, 'botol'],
+  ['Gula Pasir 1 kg', 17500, 'Sembako', 14, 6, 'kg'],
+  ['Telur Ayam 1 kg', 28000, 'Sembako', 3, 5, 'kg'],
+  ['Kopi Kapal Api 165 g', 16500, 'Minuman', 32, 8, 'bungkus'],
+  ['Teh Celup Sariwangi', 7500, 'Minuman', 27, 8, 'kotak'],
+  ['Air Mineral 600 ml', 3500, 'Minuman', 40, 12, 'botol'],
+  ['Susu Kental Manis', 12000, 'Minuman', 4, 6, 'kaleng'],
+  ['Mie Instan Goreng', 3200, 'Mie & Bumbu', 48, 12, 'bungkus'],
+  ['Kecap Manis 275 ml', 14000, 'Mie & Bumbu', 19, 5, 'botol'],
+  ['Garam Dapur 250 g', 3000, 'Mie & Bumbu', 22, 6, 'bungkus'],
+  ['Saus Sambal 275 ml', 12500, 'Mie & Bumbu', 20, 5, 'botol'],
+  ['Sabun Cuci Piring', 11500, 'Rumah Tangga', 16, 5, 'bungkus'],
+  ['Deterjen 800 g', 24500, 'Rumah Tangga', 8, 4, 'bungkus'],
+  ['Tisu Gulung', 9500, 'Rumah Tangga', 12, 4, 'gulung'],
+  ['Korek Api', 2000, 'Rumah Tangga', 30, 8, 'buah'],
 ];
+
+const demoItems: CatalogItem[] = rows.map(([name, price, category, stock, min, unit], index) => ({
+  id: `item-demo-${index + 1}`,
+  name,
+  price,
+  category,
+  stock,
+  min,
+  unit,
+}));
+
+const demoSales: Array<{ customer: string; note: string; minutesAgo: number; lines: Array<[string, number]> }> = [
+  { customer: 'Bu Rina', note: '', minutesAgo: 22, lines: [['Mie Instan Goreng', 4], ['Telur Ayam 1 kg', 1]] },
+  { customer: 'Pak Dedi', note: 'Titip di warung', minutesAgo: 71, lines: [['Beras Ramos 5 kg', 1], ['Minyak Goreng 1 L', 1]] },
+  { customer: '', note: '', minutesAgo: 118, lines: [['Air Mineral 600 ml', 3], ['Kopi Kapal Api 165 g', 1]] },
+  { customer: 'Mbak Sari', note: 'Diantar jam 4', minutesAgo: 190, lines: [['Susu Kental Manis', 2], ['Gula Pasir 1 kg', 2]] },
+];
+
+const buildDemoSales = (): Transaction[] => {
+  const now = Date.now();
+  return demoSales.map((sale, index) => {
+    const lines = sale.lines.map(([name, qty]) => {
+      const item = demoItems.find((entry) => entry.name === name)!;
+      return { name, qty, price: item.price };
+    });
+    return {
+      id: `tx-demo-${index + 1}`,
+      items: lines,
+      total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
+      date: new Date(now - sale.minutesAgo * 60_000).toISOString(),
+      note: sale.note,
+      customerName: sale.customer,
+    };
+  });
+};
 
 const safeStorage = createJSONStorage(() => (typeof window !== 'undefined' ? localStorage : memoryStorage));
 
@@ -53,20 +99,27 @@ export const useAppStore = create<StoreState>()(
     (set) => ({
       transactions: [],
       items: demoItems,
+      seeded: false,
       addTransaction: (transaction) =>
-        set((state) => ({
-          transactions: [
-            {
-              id: transaction.id ?? makeId('tx'),
-              items: transaction.items,
-              total: transaction.total,
-              date: transaction.date ?? new Date().toISOString(),
-              note: transaction.note,
-              customerName: transaction.customerName,
-            },
-            ...state.transactions,
-          ],
-        })),
+        set((state) => {
+          const sold = new Map(transaction.items.map((line) => [line.name, line.qty]));
+          return {
+            items: state.items.map((item) =>
+              sold.has(item.name) ? { ...item, stock: Math.max(0, item.stock - (sold.get(item.name) ?? 0)) } : item,
+            ),
+            transactions: [
+              {
+                id: transaction.id ?? makeId('tx'),
+                items: transaction.items,
+                total: transaction.total,
+                date: transaction.date ?? new Date().toISOString(),
+                note: transaction.note,
+                customerName: transaction.customerName,
+              },
+              ...state.transactions,
+            ],
+          };
+        }),
       removeTransaction: (id) =>
         set((state) => ({
           transactions: state.transactions.filter((transaction) => transaction.id !== id),
@@ -83,11 +136,28 @@ export const useAppStore = create<StoreState>()(
         set((state) => ({
           items: state.items.map((item) => (item.id === id ? { ...item, ...updates } : item)),
         })),
+      setStock: (id, stock) =>
+        set((state) => ({
+          items: state.items.map((item) => (item.id === id ? { ...item, stock: Math.max(0, stock) } : item)),
+        })),
+      seedDemoSales: () =>
+        set((state) =>
+          state.seeded || state.transactions.length > 0
+            ? { seeded: true }
+            : { seeded: true, transactions: buildDemoSales() },
+        ),
     }),
     {
       name: 'umkm-simple-tools',
+      version: 2,
       storage: safeStorage,
-      partialize: (state) => ({ items: state.items, transactions: state.transactions }),
+      skipHydration: true,
+      partialize: (state) => ({ items: state.items, transactions: state.transactions, seeded: state.seeded }),
+      migrate: (persisted, version) => {
+        const old = (persisted ?? {}) as Partial<StoreState>;
+        if (version < 2) return { items: demoItems, transactions: old.transactions ?? [], seeded: true } as StoreState;
+        return old as StoreState;
+      },
     },
   ),
 );

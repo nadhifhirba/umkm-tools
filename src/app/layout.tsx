@@ -3,29 +3,30 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Barlow_Condensed, IBM_Plex_Sans } from 'next/font/google';
 import { Nav } from '@/components/Nav';
+import { Seed } from '@/components/Seed';
 import './globals.css';
 
 const barlow = Barlow_Condensed({
   subsets: ['latin'],
-  weight: ['700'],
+  weight: ['600', '700'],
   variable: '--font-barlow',
   display: 'swap',
 });
 
 const plex = IBM_Plex_Sans({
   subsets: ['latin'],
-  weight: ['400', '600'],
+  weight: ['400', '500', '600'],
   variable: '--font-plex',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'UMKM Tools — buku kas rak toko',
+  title: 'UMKM Tools — stok rak dan kasir warung',
   description:
-    'Kasir, katalog, dan riwayat struk untuk warung kecil. Pendapatan hari ini terbaca dari rak, bukan dari laporan panjang.',
+    'Rak toko yang bisa dioperasikan: stok terlihat di tiap peti, barang hampir habis ditandai merah, ketuk peti untuk menjual atau menambah stok.',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#211d17' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#17130e' };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
@@ -45,12 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <main id="main" tabIndex={-1} className="board">
           {children}
         </main>
-        <footer className="foot">
-          <div className="foot-inner">
-            <span>UMKM Tools, buku kas untuk warung dan toko kecil.</span>
-            <span>Semua catatan tersimpan di perangkat ini.</span>
-          </div>
-        </footer>
+        <Seed />
       </body>
     </html>
   );

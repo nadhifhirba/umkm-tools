@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Crate, Shelf } from '@/components/Shelf';
 import { MinusIcon, PlusIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import {
@@ -10,12 +11,12 @@ import {
   makeId,
   rupiah,
   type CartItem,
+  type CatalogItem,
   type DiscountType,
+  type Transaction,
 } from '@/lib/receipt';
 
-const racks = ['Makanan', 'Minuman', 'Jasa', 'Lainnya'];
-
-const formatNumberInput = (value: string) => value.replace(/[^\d]/g, '');
+const digitsOnly = (value: string) => value.replace(/[^\d]/g, '');
 
 export default function CalculatorPage() {
   const items = useAppStore((state) => state.items);
@@ -26,15 +27,11 @@ export default function CalculatorPage() {
   const [note, setNote] = useState('');
   const [discountType, setDiscountType] = useState<DiscountType>('percent');
   const [discountValue, setDiscountValue] = useState('0');
-  const [calculationVisible, setCalculationVisible] = useState(false);
-  const [status, setStatus] = useState('');
-  const [tone, setTone] = useState<'ok' | 'alert'>('ok');
+  const [saved, setSaved] = useState<Transaction | null>(null);
   const [stamp, setStamp] = useState('');
 
   useEffect(() => {
-    setStamp(
-      new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()),
-    );
+    setStamp(new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
   }, []);
 
   const calculation = useMemo(
@@ -42,293 +39,187 @@ export default function CalculatorPage() {
     [cart, discountType, discountValue],
   );
 
-  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
+  const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
+  const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
 
-  const addToCart = (name: string, price: number) => {
-    setCalculationVisible(false);
-    setStatus('');
+  const addToCart = (item: CatalogItem) => {
+    if (inCart(item.name) >= item.stock) return;
+    setSaved(null);
     setCart((current) => {
-      const found = current.find((item) => item.name === name);
-      if (found) {
-        return current.map((item) => (item.name === name ? { ...item, qty: item.qty + 1 } : item));
-      }
-      return [...current, { name, price, qty: 1 }];
+      const found = current.find((line) => line.name === item.name);
+      if (found) return current.map((line) => (line.name === item.name ? { ...line, qty: line.qty + 1 } : line));
+      return [...current, { name: item.name, price: item.price, qty: 1 }];
     });
   };
 
   const changeQty = (name: string, delta: number) => {
-    setCalculationVisible(false);
     setCart((current) =>
-      current.map((item) => (item.name === name ? { ...item, qty: Math.max(1, item.qty + delta) } : item)),
+      current.map((line) =>
+        line.name === name ? { ...line, qty: Math.min(stockOf(name), Math.max(1, line.qty + delta)) } : line,
+      ),
     );
   };
 
-  const removeFromCart = (name: string) => {
-    setCalculationVisible(false);
-    setCart((current) => current.filter((item) => item.name !== name));
-  };
+  const removeFromCart = (name: string) => setCart((current) => current.filter((line) => line.name !== name));
 
-  const handleCalculate = () => {
-    setCalculationVisible(true);
-    setTone('ok');
-    setStatus('Total dihitung dari keranjang dan diskon yang aktif.');
-  };
-
-  const handleSaveAndWhatsapp = () => {
-    if (cart.length === 0) {
-      setTone('alert');
-      setStatus('Keranjang masih kosong. Tambahkan barang dari rak dulu.');
-      return;
-    }
-
-    const finalCalculation = calculateTotals(cart, discountType, Number(discountValue || 0));
-    const transaction = {
+  const save = () => {
+    if (cart.length === 0) return;
+    const transaction: Transaction = {
       id: makeId('tx'),
       items: cart,
-      total: finalCalculation.total,
+      total: calculation.total,
       date: new Date().toISOString(),
       note,
       customerName,
     };
-
     addTransaction(transaction);
-
-    const message = buildWhatsappMessage(transaction);
-    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-
-    if (typeof window !== 'undefined') {
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
-    }
-
+    setSaved(transaction);
     setCart([]);
     setCustomerName('');
     setNote('');
     setDiscountValue('0');
     setDiscountType('percent');
-    setCalculationVisible(false);
-    setTone('ok');
-    setStatus('Struk tersimpan di perangkat ini, WhatsApp terbuka dengan pesan siap kirim.');
+  };
+
+  const sendWhatsapp = () => {
+    if (!saved) return;
+    const url = `https://wa.me/?text=${encodeURIComponent(buildWhatsappMessage(saved))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
-    <div>
-      <div className="page-head">
-        <h1>Meja kasir</h1>
-        <p className="lede">Ketuk barang dari rak, jumlahnya ditulis di struk sampai pembeli selesai.</p>
+    <div className="split split--till">
+      <div className="split-main">
+        <h1 className="rise">Kasir</h1>
+        <Shelf
+          items={items}
+          renderItem={(item) => (
+            <Crate
+              key={item.id}
+              item={item}
+              left={item.stock - inCart(item.name)}
+              selected={inCart(item.name) > 0}
+              hint="tambah ke struk"
+              onPick={addToCart}
+            />
+          )}
+        />
       </div>
 
-      <div className="kasir">
-        <section aria-labelledby="rak-kasir-title">
-          <div className="section-head">
-            <h2 id="rak-kasir-title">Rak barang</h2>
-            <span className="rak-count">
-              {totalQty === 0 ? 'Struk kosong' : `${totalQty} barang di struk`}
-            </span>
-          </div>
-
-          <div className="rak-list">
-            {racks.map((category, index) => {
-              const group = items.filter((item) => item.category === category);
-              const empty = group.length === 0;
-              return (
-                <div className="rak" key={ category }>
-                  <div className="rak-head">
-                    <h3 className="rak-name">
-                      Rak {index + 1} · {category}
-                    </h3>
-                    <span className="rak-count" data-empty={empty}>
-                      {empty ? 'Rak kosong' : `${group.length} barang`}
-                    </span>
-                  </div>
-                  <div className="rak-row" data-empty={empty}>
-                    {group.map((item) => (
-                      <button
-                        key={ item.id }
-                        type="button"
-                        onClick={() => addToCart(item.name, item.price)}
-                        className="crate crate-button"
-                        aria-label={`${item.name}, ${rupiah(item.price)}, tambah ke struk`}
-                      >
-                        <span className="crate-name">{item.name}</span>
-                        <span className="tag">{rupiah(item.price)}</span>
-                      </button>
-                    ))}
-                    {empty ? (
-                      <span className="rak-empty">Belum ada barang, isi rak dari katalog.</span>
-                    ) : null}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <aside className="desk-sticky" aria-labelledby="struk-title">
-          <div className="desk">
-            <h2 id="struk-title" className="sr-only">
-              Struk transaksi
+      <aside className="split-side split-side--first" aria-labelledby="struk-title">
+        <div className="slip" id="struk" data-empty={cart.length === 0}>
+          <div className="slip-head">
+            <h2 id="struk-title" className="slip-brand">
+              Struk baru
             </h2>
-            <div className="slip" id="struk">
-              <div className="slip-head">
-                <span className="slip-brand">Struk baru</span>
-                <span className="slip-date">{stamp || 'Baru dibuka'}</span>
-              </div>
+            <span className="slip-date">{stamp || '\u00a0'}</span>
+          </div>
 
-              {cart.length === 0 ? (
-                <div className="empty empty-flush">
-                  <strong>Struk masih kosong</strong>
-                  <p>Ketuk barang di rak untuk mulai menghitung.</p>
-                </div>
-              ) : (
-                <ul className="slip-lines">
-                  {cart.map((item) => (
-                    <li className="slip-line" key={ item.name }>
-                      <div>
-                        <p className="slip-name">{item.name}</p>
-                        <p className="slip-unit">{compactRupiah(item.price)} per barang</p>
-                      </div>
-                      <p className="slip-line-total">{rupiah(item.price * item.qty)}</p>
-                      <div className="slip-controls">
-                        <div className="stepper">
-                          <button
-                            type="button"
-                            onClick={() => changeQty(item.name, -1)}
-                            disabled={item.qty === 1}
-                            aria-label={`Kurangi jumlah ${item.name}`}
-                          >
-                            <MinusIcon size={16} />
-                          </button>
-                          <span className="stepper-qty" aria-live="polite">
-                            {item.qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => changeQty(item.name, 1)}
-                            aria-label={`Tambah jumlah ${item.name}`}
-                          >
-                            <PlusIcon size={16} />
-                          </button>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => removeFromCart(item.name)}
-                          aria-label={`Hapus ${item.name} dari struk`}
-                          className="btn btn--quiet btn--sm"
-                        >
-                          <TrashIcon size={15} />
-                          Hapus
-                        </button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="slip-total">
-                <span>Subtotal</span>
-                <span>{rupiah(calculation.subtotal)}</span>
-              </div>
+          {saved ? (
+            <div className="saved" role="status">
+              <p>
+                <strong>Struk tersimpan.</strong> {saved.items.reduce((n, line) => n + line.qty, 0)} barang, {rupiah(saved.total)}. Stok rak sudah dikurangi.
+              </p>
+              <button type="button" className="btn btn--sm" onClick={sendWhatsapp}>
+                Kirim lewat WhatsApp
+              </button>
             </div>
+          ) : null}
 
-            <div className="desk-fields">
-              <div className="desk-pair">
-                <label className="field">
-                  <span>Nama pelanggan</span>
-                  <input
-                    name="nama-pelanggan"
-                    autoComplete="name"
-                    type="text"
-                    value={customerName}
-                    onChange={(event) => setCustomerName(event.target.value)}
-                    placeholder="Budi"
-                  />
-                </label>
-                <label className="field">
-                  <span>Catatan</span>
-                  <input
-                    name="catatan"
-                    autoComplete="off"
-                    type="text"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Tanpa es"
-                  />
-                </label>
-              </div>
+          {cart.length === 0 ? (
+            <p className="empty-line">Ketuk peti di rak untuk mengisi struk.</p>
+          ) : (
+            <ul className="slip-lines">
+              {cart.map((line) => (
+                <li className="slip-line" key={line.name}>
+                  <div className="slip-what">
+                    <p className="slip-name">{line.name}</p>
+                    <p className="slip-unit">{compactRupiah(line.price)} per barang</p>
+                  </div>
+                  <p className="slip-line-total">{rupiah(line.price * line.qty)}</p>
+                  <div className="slip-controls">
+                    <div className="stepper">
+                      <button type="button" onClick={() => changeQty(line.name, -1)} disabled={line.qty === 1} aria-label={`Kurangi jumlah ${line.name}`}>
+                        <MinusIcon size={16} />
+                      </button>
+                      <span className="stepper-qty" aria-live="polite">
+                        {line.qty}
+                      </span>
+                      <button type="button" onClick={() => changeQty(line.name, 1)} disabled={line.qty >= stockOf(line.name)} aria-label={`Tambah jumlah ${line.name}`}>
+                        <PlusIcon size={16} />
+                      </button>
+                    </div>
+                    <button type="button" onClick={() => removeFromCart(line.name)} aria-label={`Hapus ${line.name} dari struk`} className="icon-btn">
+                      <TrashIcon size={16} />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
-              <div className="desk-pair">
+          <details className="extras">
+            <summary>Pelanggan, catatan, diskon</summary>
+            <div className="extras-body">
+              <label className="field">
+                <span>Nama pelanggan</span>
+                <input name="nama-pelanggan" autoComplete="name" type="text" value={customerName} onChange={(e) => setCustomerName(e.target.value)} placeholder="Bu Rina" />
+              </label>
+              <label className="field">
+                <span>Catatan</span>
+                <input name="catatan" autoComplete="off" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Diantar sore" />
+              </label>
+              <div className="pair">
                 <label className="field">
                   <span>Diskon</span>
-                  <input
-                    name="diskon"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    type="text"
-                    value={discountValue}
-                    onChange={(event) => setDiscountValue(formatNumberInput(event.target.value))}
-                  />
+                  <input name="diskon" inputMode="numeric" autoComplete="off" type="text" value={discountValue} onChange={(e) => setDiscountValue(digitsOnly(e.target.value))} />
                 </label>
                 <label className="field">
                   <span>Jenis diskon</span>
-                  <select
-                    name="jenis-diskon"
-                    value={discountType}
-                    onChange={(event) => setDiscountType(event.target.value as DiscountType)}
-                  >
+                  <select name="jenis-diskon" value={discountType} onChange={(e) => setDiscountType(e.target.value as DiscountType)}>
                     <option value="percent">Persen</option>
                     <option value="fixed">Rupiah</option>
                   </select>
                 </label>
               </div>
-
-              <div className="desk-actions">
-                <button type="button" onClick={handleCalculate} className="btn btn--wide">
-                  Hitung total
-                </button>
-                <button className="btn btn--primary btn--wide" type="button" onClick={handleSaveAndWhatsapp}>
-                  Simpan &amp; kirim WA
-                </button>
-              </div>
-
-              {calculationVisible ? (
-                <div className="pair-total">
-                  <div className="pair-row">
-                    <span>Subtotal</span>
-                    <span>{rupiah(calculation.subtotal)}</span>
-                  </div>
-                  <div className="pair-row">
-                    <span>Diskon aktif</span>
-                    <span>- {rupiah(calculation.discountAmount)}</span>
-                  </div>
-                  <div className="pair-row">
-                    <span>Total bayar</span>
-                    <span>{rupiah(calculation.total)}</span>
-                  </div>
-                </div>
-              ) : null}
-
-              {status ? (
-                <p className="notice" data-tone={tone} role="status">
-                  {status}
-                </p>
-              ) : null}
-
-              <p className="hint">
-                Struk tersimpan di perangkat ini. WhatsApp terbuka dengan pesan yang sudah ditulis.
-              </p>
             </div>
-          </div>
-        </aside>
+          </details>
 
-        {cart.length > 0 ? (
-          <a className="kasir-jump" href="#struk">
-            <span>
-              {totalQty} barang · {cart.length} jenis
-            </span>
-            <span className="kasir-jump-total">{rupiah(calculation.total)}</span>
-          </a>
-        ) : null}
-      </div>
+          <dl className="slip-sums">
+            <div>
+              <dt>Subtotal</dt>
+              <dd>{rupiah(calculation.subtotal)}</dd>
+            </div>
+            {calculation.discountAmount > 0 ? (
+              <div>
+                <dt>Diskon</dt>
+                <dd>&minus;{rupiah(calculation.discountAmount)}</dd>
+              </div>
+            ) : null}
+            <div className="slip-total">
+              <dt>Total bayar</dt>
+              <dd>{rupiah(calculation.total)}</dd>
+            </div>
+          </dl>
+
+          <button type="button" className="btn btn--primary btn--wide slip-save" onClick={save} disabled={cart.length === 0}>
+            Simpan struk
+          </button>
+        </div>
+      </aside>
+
+      {cart.length > 0 ? (
+        <div className="paybar">
+          <span className="paybar-info">
+            {totalQty} barang
+            <strong>{rupiah(calculation.total)}</strong>
+          </span>
+          <button type="button" className="btn btn--primary" onClick={save}>
+            Simpan
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

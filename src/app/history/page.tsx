@@ -12,6 +12,7 @@ export default function HistoryPage() {
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(transactions[0]?.id ?? null);
   const [message, setMessage] = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (!selectedId && transactions[0]?.id) {
@@ -40,18 +41,16 @@ export default function HistoryPage() {
     if (!selected) return;
     removeTransaction(selected.id);
     setSelectedId(null);
+    setConfirming(false);
     setMessage('');
   };
 
   return (
     <div>
-      <div className="page-head">
-        <h1>Buku struk</h1>
-        <p className="lede">Cari nama pelanggan, buka struknya, kirim ulang kalau pembeli minta salinan.</p>
-      </div>
+      <h1 className="rise">Riwayat</h1>
 
-      <div className="book">
-        <div>
+      <div className="split split--book">
+        <div className="split-main">
           <h2 className="sr-only">Daftar struk</h2>
           <label className="search">
             <SearchIcon size={18} />
@@ -62,7 +61,7 @@ export default function HistoryPage() {
               autoComplete="off"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Cari nama pelanggan"
+              placeholder="Cari nama pelanggan, mis. Bu Rina"
             />
           </label>
 
@@ -77,7 +76,10 @@ export default function HistoryPage() {
                 <button
                   key={ transaction.id }
                   type="button"
-                  onClick={() => setSelectedId(transaction.id)}
+                  onClick={() => {
+                    setSelectedId(transaction.id);
+                    setConfirming(false);
+                  }}
                   aria-pressed={selected?.id === transaction.id}
                   className="slip-item"
                 >
@@ -98,7 +100,7 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        <div className="detail-sticky">
+        <div className="split-side">
           {selected ? (
             <div className="detail">
               <article className="desk slip" aria-labelledby="detail-title">
@@ -144,10 +146,21 @@ export default function HistoryPage() {
                 <button className="btn btn--primary" type="button" onClick={exportTransaction}>
                   Kirim ulang struk
                 </button>
-                <button type="button" onClick={removeSelected} className="btn btn--danger">
-                  <TrashIcon size={15} />
-                  Hapus struk
-                </button>
+                {confirming ? (
+                  <>
+                    <button type="button" onClick={removeSelected} className="btn btn--danger-solid">
+                      Ya, hapus struk
+                    </button>
+                    <button type="button" onClick={() => setConfirming(false)} className="btn">
+                      Batal
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" onClick={() => setConfirming(true)} className="btn btn--danger">
+                    <TrashIcon size={16} />
+                    Hapus struk
+                  </button>
+                )}
               </div>
 
               {message ? (

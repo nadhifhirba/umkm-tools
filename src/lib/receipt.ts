@@ -3,7 +3,20 @@ export type CatalogItem = {
   name: string;
   price: number;
   category: string;
+  stock: number;
+  min: number;
+  unit: string;
 };
+
+export const racks = ['Sembako', 'Minuman', 'Mie & Bumbu', 'Rumah Tangga'] as const;
+
+export type StockState = 'ok' | 'low' | 'out';
+
+export const stockState = (left: number, min: number): StockState =>
+  left <= 0 ? 'out' : left <= min ? 'low' : 'ok';
+
+export const dotted = (digits: string) =>
+  digits ? new Intl.NumberFormat('id-ID').format(Number(digits)) : '';
 
 export type CartItem = {
   name: string;
@@ -99,7 +112,7 @@ export const buildWhatsappMessage = (
   const lines = transaction.items.map((item) => `${item.qty}x ${item.name} — ${compactRupiah(item.price * item.qty)}`);
 
   const parts: string[] = [];
-  if (heading) parts.push('🧾 Struk UMKM Tools');
+  if (heading) parts.push('Struk UMKM Tools');
   if (transaction.customerName) parts.push(`Pelanggan: ${transaction.customerName}`);
   if (transaction.note) parts.push(`Catatan: ${transaction.note}`);
   if (parts.length) parts.push('');
