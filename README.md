@@ -1,11 +1,11 @@
-# UMKM Tools
+# Rak
 
 A cashier and bookkeeping app for small Indonesian shops, built around the one
 thing every warung already understands: the shelf. Products sit in crates on
 numbered racks, prices hang off them as paper tags, and a day's takings are the
 sum of the receipts you saved.
 
-![UMKM Tools dashboard: racks of products with price tags](public/readme/hero.png)
+![Rak: green stock crates on shelves, low stock in red](public/readme/hero.png)
 
 ## What it does
 
@@ -15,19 +15,18 @@ sum of the receipts you saved.
   quantity, apply a percentage or fixed discount, save the transaction, and open
   a prefilled WhatsApp receipt.
 - **Katalog** (`/items`) — add, edit and remove products or services; each one
-  belongs to a rack (Makanan, Minuman, Jasa, Lainnya).
+  belongs to a rack (Sembako, Minuman, Mie & Bumbu, Rumah Tangga).
 - **Riwayat** (`/history`) — search saved receipts by customer name, inspect the
   line items, re-send or delete one.
 
 ## The shelf
 
-Kraft board for the page, white paper for the receipt and the price tags, ink
-for type and shelf edges, and exactly one red used only when a rack is empty or a
-step is blocked. No gradients, no blur, no drop shadows, no rounded cards: depth
-comes from a thick ink edge under each shelf and from paper sitting on board.
+Forest green crates with the stock count stencilled in white, steel shelf planks,
+white price tags, and alert red used only for low or empty stock, all on light
+grey. No gradients beyond flat crate bands, no blur, no drop shadows.
 
-- Display type: **Barlow Condensed 700** — shelf labels, numbers, headings.
-- Body type: **IBM Plex Sans 400/600** — copy, forms, receipts.
+- Display type: **Barlow Condensed 800** for crate counts, headings and prices.
+- Body type: **Barlow 400/500/600** for copy and forms.
 
 ## How to run
 

@@ -112,7 +112,7 @@ export const buildWhatsappMessage = (
   const lines = transaction.items.map((item) => `${item.qty}x ${item.name} — ${compactRupiah(item.price * item.qty)}`);
 
   const parts: string[] = [];
-  if (heading) parts.push('Struk UMKM Tools');
+  if (heading) parts.push('Struk Rak');
   if (transaction.customerName) parts.push(`Pelanggan: ${transaction.customerName}`);
   if (transaction.note) parts.push(`Catatan: ${transaction.note}`);
   if (parts.length) parts.push('');

@@ -1,44 +1,44 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Barlow_Condensed, IBM_Plex_Sans } from 'next/font/google';
+import { Barlow, Barlow_Condensed } from 'next/font/google';
 import { Nav } from '@/components/Nav';
 import { Seed } from '@/components/Seed';
 import './globals.css';
 
-const barlow = Barlow_Condensed({
+const barlowCondensed = Barlow_Condensed({
   subsets: ['latin'],
-  weight: ['600', '700'],
+  weight: ['800'],
+  variable: '--font-barlow-condensed',
+  display: 'swap',
+});
+
+const barlow = Barlow({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
   variable: '--font-barlow',
   display: 'swap',
 });
 
-const plex = IBM_Plex_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plex',
-  display: 'swap',
-});
-
 export const metadata: Metadata = {
-  title: 'UMKM Tools — stok rak dan kasir warung',
+  title: 'Rak — stok peti dan kasir toko kelontong',
   description:
-    'Rak toko yang bisa dioperasikan: stok terlihat di tiap peti, barang hampir habis ditandai merah, ketuk peti untuk menjual atau menambah stok.',
+    'Rak untuk toko kelontong: jumlah stok tertera di tiap peti, barang hampir habis bertanda merah, ketuk peti untuk menjual atau menambah stok.',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#17130e' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1e5631' };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="id" className={`${barlow.variable} ${plex.variable}`}>
+    <html lang="id" className={`${barlowCondensed.variable} ${barlow.variable}`}>
       <body>
         <a href="#main" className="skip-link">
           Langsung ke isi halaman
         </a>
         <header className="topbar">
           <div className="topbar-inner">
-            <Link href="/" className="wordmark" aria-label="UMKM Tools, ke beranda">
-              UMKM Tools
+            <Link href="/" className="wordmark" aria-label="Rak, ke beranda">
+              Rak<span className="wordmark-dot" aria-hidden="true" />
             </Link>
             <Nav />
           </div>

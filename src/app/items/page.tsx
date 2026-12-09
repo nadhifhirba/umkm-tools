@@ -175,7 +175,7 @@ export default function ItemsPage() {
             <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Roti Tawar Sari" />
           </label>
 
-          <div className="pair">
+          <div className="pair pair--price">
             <label className="field">
               <span>Harga (Rp)</span>
               <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => set({ price: digits(e.target.value) })} placeholder="14.500" />
