@@ -17,6 +17,25 @@ const emptyForm: FormState = { name: '', price: '', stock: '', min: '5', unit: '
 
 const digits = (value: string) => value.replace(/[^\d]/g, '');
 
+const maxPrice = 100_000_000;
+const maxStock = 99_999;
+
+type Errors = Partial<Record<keyof FormState, string>>;
+
+const validate = (form: FormState): Errors => {
+  const errors: Errors = {};
+  if (!form.name.trim()) errors.name = 'Nama barang wajib diisi.';
+  const price = Number(form.price);
+  if (!form.price) errors.price = 'Harga wajib diisi.';
+  else if (price <= 0) errors.price = 'Harga harus lebih dari nol.';
+  else if (price > maxPrice) errors.price = 'Harga terlalu besar, maksimal Rp\u00a0100.000.000.';
+  if (form.stock === '') errors.stock = 'Isi sisa stok, boleh 0.';
+  else if (Number(form.stock) > maxStock) errors.stock = 'Terlalu banyak, maksimal 99.999.';
+  if (form.min === '') errors.min = 'Isi batas merah, boleh 0.';
+  else if (Number(form.min) > maxStock) errors.min = 'Terlalu besar, maksimal 99.999.';
+  return errors;
+};
+
 export default function ItemsPage() {
   const items = useAppStore((state) => state.items);
   const addItem = useAppStore((state) => state.addItem);
@@ -29,6 +48,24 @@ export default function ItemsPage() {
   const [message, setMessage] = useState('');
   const [tone, setTone] = useState<'ok' | 'alert'>('ok');
   const nameRef = useRef<HTMLInputElement>(null);
+  const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
+  const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
+  const [badChars, setBadChars] = useState<Partial<Record<keyof FormState, boolean>>>({});
+  const errors = validate(form);
+  const invalid = Object.keys(errors).length > 0;
+  const shown = (key: keyof FormState) => (badChars[key] ? 'Hanya angka, tanpa minus, titik, atau huruf.' : touched[key] ? errors[key] : undefined);
+  const touch = (key: keyof FormState) => setTouched((current) => ({ ...current, [key]: true }));
+  const numeric = (key: 'price' | 'stock' | 'min', raw: string) => {
+    const clean = digits(raw);
+    setBadChars((current) => ({ ...current, [key]: clean !== raw.replace(/[.\s]/g, '') && raw !== '' }));
+    setTouched((current) => ({ ...current, [key]: true }));
+    set({ [key]: clean } as Partial<FormState>);
+  };
+  const reason = invalid
+    ? `Belum bisa disimpan: ${Object.keys(errors)
+        .map((key) => ({ name: 'nama', price: 'harga', stock: 'sisa stok', min: 'batas merah', unit: 'satuan', category: 'rak' })[key as keyof FormState])
+        .join(', ')} perlu diperbaiki.`
+    : '';
 
   const shelf = useMemo(
     () => racks.map((category, index) => ({ category, rack: index + 1, items: items.filter((item) => item.category === category) })),
@@ -62,21 +99,14 @@ export default function ItemsPage() {
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setTouched({});
+    setBadChars({});
     setMessage('');
   };
 
   const saveItem = () => {
-    if (!form.name.trim()) {
-      setTone('alert');
-      setMessage('Nama barang wajib diisi.');
-      return;
-    }
+    if (invalid) return;
     const price = Number(form.price);
-    if (!Number.isFinite(price) || price <= 0) {
-      setTone('alert');
-      setMessage('Harga harus lebih dari nol.');
-      return;
-    }
     const payload = {
       name: form.name.trim(),
       price,
@@ -95,6 +125,8 @@ export default function ItemsPage() {
     setTone('ok');
     setEditingId(null);
     setForm(emptyForm);
+    setTouched({});
+    setBadChars({});
   };
 
   const confirmRemove = (id: string) => {
@@ -103,7 +135,6 @@ export default function ItemsPage() {
     if (editingId === id) resetForm();
   };
 
-  const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
 
   return (
     <div className="split split--catalog">
@@ -117,7 +148,7 @@ export default function ItemsPage() {
                   Rak {group.rack}
                   <span>{group.category}</span>
                 </h3>
-                <span className="rak-count">{group.items.length} jenis</span>
+                <span className="rak-count">{group.items.length}&nbsp;jenis</span>
               </div>
               <div className="rows">
                 {group.items.map((item) => {
@@ -129,7 +160,7 @@ export default function ItemsPage() {
                         <p className="item-meta">
                           <span className="tag">{rupiah(item.price)}</span>
                           <span className="item-stock" data-state={state}>
-                            {state === 'out' ? 'Habis' : `Sisa ${item.stock} ${item.unit}`}
+                            {state === 'out' ? 'Habis' : `Sisa\u00a0${item.stock}\u00a0${item.unit}`}
                           </span>
                         </p>
                       </div>
@@ -170,15 +201,17 @@ export default function ItemsPage() {
             {editingId ? 'Ubah barang' : 'Tambah barang'}
           </h2>
 
-          <label className="field">
+          <label className="field" data-invalid={Boolean(shown('name'))}>
             <span>Nama barang</span>
-            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Roti Tawar Sari" />
+            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => { set({ name: e.target.value }); touch('name'); }} onBlur={() => touch('name')} placeholder="Roti Tawar Sari" aria-invalid={Boolean(shown('name'))} />
+            {shown('name') ? <span className="field-error" role="alert">{shown('name')}</span> : null}
           </label>
 
           <div className="pair pair--price">
-            <label className="field">
+            <label className="field" data-invalid={Boolean(shown('price'))}>
               <span>Harga (Rp)</span>
-              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => set({ price: digits(e.target.value) })} placeholder="14.500" />
+              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => numeric('price', e.target.value)} onBlur={() => touch('price')} placeholder="14.500" aria-invalid={Boolean(shown('price'))} />
+              {shown('price') ? <span className="field-error" role="alert">{shown('price')}</span> : null}
             </label>
             <label className="field">
               <span>Rak</span>
@@ -193,28 +226,31 @@ export default function ItemsPage() {
           </div>
 
           <div className="pair pair--3">
-            <label className="field">
-              <span>Stok</span>
-              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => set({ stock: digits(e.target.value) })} placeholder="12" />
+            <label className="field" data-invalid={Boolean(shown('stock'))}>
+              <span>Sisa</span>
+              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => numeric('stock', e.target.value)} onBlur={() => touch('stock')} placeholder="12" aria-invalid={Boolean(shown('stock'))} />
+              {shown('stock') ? <span className="field-error" role="alert">{shown('stock')}</span> : null}
             </label>
             <label className="field">
               <span>Satuan</span>
               <input name="satuan" autoComplete="off" type="text" value={form.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="bungkus" />
             </label>
-            <label className="field">
-              <span>Merah di</span>
-              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => set({ min: digits(e.target.value) })} />
+            <label className="field" data-invalid={Boolean(shown('min'))}>
+              <span>Tipis di</span>
+              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => numeric('min', e.target.value)} onBlur={() => touch('min')} aria-invalid={Boolean(shown('min'))} />
+              {shown('min') ? <span className="field-error" role="alert">{shown('min')}</span> : null}
             </label>
           </div>
 
           <div className="editor-actions">
-            <button type="button" onClick={saveItem} className="btn btn--primary btn--wide">
+            <button type="button" onClick={saveItem} disabled={invalid} className="btn btn--primary btn--wide">
               {editingId ? 'Simpan perubahan' : 'Tambah ke rak'}
             </button>
             <button type="button" onClick={resetForm} className="btn btn--wide">
               {editingId ? 'Batal' : 'Kosongkan'}
             </button>
           </div>
+          {invalid ? <p className="reason">{reason}</p> : null}
 
           {message ? (
             <p className="notice" data-tone={tone} role="status">

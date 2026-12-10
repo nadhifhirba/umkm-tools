@@ -69,7 +69,7 @@ export default function HistoryPage() {
             {filtered.length === 0 ? (
               <div className="empty">
                 <strong>Tidak ada struk yang cocok</strong>
-                <p>Coba nama lain, atau catat transaksi baru dari kasir.</p>
+                <p>Coba nama lain, atau simpan struk baru dari Kasir.</p>
               </div>
             ) : (
               filtered.map((transaction) => (
@@ -90,7 +90,7 @@ export default function HistoryPage() {
                   <div className="slip-item-meta">
                     <span>{formatDateTime(transaction.date)}</span>
                     <span>
-                      {transaction.items.length} barang
+                      {transaction.items.reduce((n, line) => n + line.qty, 0)}&nbsp;barang
                       {transaction.note ? `, ${transaction.note}` : ''}
                     </span>
                   </div>
@@ -128,7 +128,7 @@ export default function HistoryPage() {
                 <div className="pair-total">
                   <div className="pair-row">
                     <span>Jumlah barang</span>
-                    <span>{selected.items.length}</span>
+                    <span>{selected.items.reduce((n, line) => n + line.qty, 0)}</span>
                   </div>
                   <div className="pair-row">
                     <span>Catatan</span>

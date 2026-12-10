@@ -1,3 +1,7 @@
+'use client';
+
+import { useRef } from 'react';
+import Link from 'next/link';
 import { racks, rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 
 type CrateProps = {
@@ -20,8 +24,8 @@ export function Crate({ item, left = item.stock, selected = false, onPick, hint 
       onClick={() => onPick(item)}
       aria-label={`${item.name}, sisa ${left} ${item.unit}, ${rupiah(item.price)}, ${hint}`}
     >
-      {state !== 'ok' ? <span className="crate-flag">{state === 'out' ? 'Habis' : 'Hampir habis'}</span> : null}
-      <span className="crate-name">{item.name}</span>
+      {state !== 'ok' ? <span className="crate-flag">{state === 'out' ? 'Habis' : 'Tipis'}</span> : null}
+      <span className="crate-name">{item.name.replace(/ (\S{1,3})$/, ' $1')}</span>
       <span className="crate-count">
         <span className="crate-sisa">Sisa</span>
         <span className="crate-num">{left}</span>
@@ -35,10 +39,27 @@ export function Crate({ item, left = item.stock, selected = false, onPick, hint 
 type ShelfProps = {
   items: CatalogItem[];
   lowOnly?: boolean;
+  emptySlot?: boolean;
   renderItem: (item: CatalogItem) => React.ReactNode;
 };
 
-export function Shelf({ items, lowOnly = false, renderItem }: ShelfProps) {
+function Strip({ children }: { children: React.ReactNode }) {
+  const ruler = useRef<HTMLDivElement>(null);
+  const sync = (el: HTMLDivElement) => {
+    const max = el.scrollWidth - el.clientWidth;
+    ruler.current?.style.setProperty('--at', String(max > 0 ? el.scrollLeft / max : 0));
+  };
+  return (
+    <div className="rak-strip">
+      <div className="rak-row" onScroll={(event) => sync(event.currentTarget)}>
+        {children}
+      </div>
+      <div className="rak-ruler" ref={ruler} aria-hidden="true" />
+    </div>
+  );
+}
+
+export function Shelf({ items, lowOnly = false, emptySlot = false, renderItem }: ShelfProps) {
   return (
     <div className="rak-list">
       {racks.map((category, index) => {
@@ -50,20 +71,25 @@ export function Shelf({ items, lowOnly = false, renderItem }: ShelfProps) {
           <section className="rak" key={category} aria-label={`Rak ${index + 1}, ${category}`}>
             <div className="rak-head">
               <h3 className="rak-name">
-                Rak {index + 1}
-                <span>{category}</span>
+                <span className="rak-no">Rak {index + 1}</span>
+                <span className="rak-cat">{category}</span>
               </h3>
               <span className="rak-count" data-low={low > 0}>
-                {all.length} jenis{low > 0 ? `, ${low} hampir habis` : ''}
+                {all.length}&nbsp;jenis{low > 0 ? `, ${low}\u00a0tipis` : ''}
               </span>
             </div>
-            <div className="rak-row">
-              {shown.length === 0 ? <span className="rak-empty">Rak kosong. Isi dari Katalog.</span> : shown.map(renderItem)}
-            </div>
+            {shown.length === 0 ? <p className="rak-empty">Rak kosong. Isi dari Katalog.</p> : <Strip>
+                {shown.map(renderItem)}
+                {emptySlot && !lowOnly ? (
+                  <Link href="/items" className="crate crate--empty">
+                    <span className="crate-name">Slot kosong</span>
+                    <span className="crate-sisa">Tambah barang di Katalog</span>
+                  </Link>
+                ) : null}
+              </Strip>}
           </section>
         );
       })}
     </div>
   );
 }
-

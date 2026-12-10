@@ -30,13 +30,13 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
           <span className="count-num">{item.stock}</span>
           <span className="count-unit">{item.unit}</span>
         </p>
-        <button type="button" className="step" aria-label="Tambah stok 1" onClick={() => setStock(item.id, item.stock + 1)}>
+        <button type="button" className="step" aria-label="Tambah stok 1" onClick={() => setStock(item.id, item.stock + 1)} disabled={item.stock >= 99999}>
           +
         </button>
       </div>
 
       <p className="panel-note" data-state={state}>
-        {state === 'ok' ? `Aman. Ditandai hampir habis di ${item.min} ${item.unit}.` : state === 'low' ? `Hampir habis, batasnya ${item.min} ${item.unit}. Waktunya kulakan.` : 'Habis. Tidak bisa dijual sampai stok masuk.'}
+        {state === 'ok' ? `Aman. Ditandai tipis di ${item.min} ${item.unit}.` : state === 'low' ? `Tipis, batasnya ${item.min} ${item.unit}. Waktunya kulakan.` : 'Habis. Tidak bisa dijual sampai stok masuk.'}
       </p>
 
       <div className="quick" role="group" aria-label="Barang masuk">

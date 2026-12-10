@@ -74,6 +74,17 @@ const demoSales: Array<{ customer: string; note: string; minutesAgo: number; lin
   { customer: 'Mbak Sari', note: 'Diantar jam 4', minutesAgo: 190, lines: [['Susu Kental Manis', 2], ['Gula Pasir 1 kg', 2]] },
 ];
 
+const minutesSinceMidnight = () => {
+  const now = new Date();
+  return Math.max(30, now.getHours() * 60 + now.getMinutes());
+};
+
+const demoAgo = (index: number) => {
+  const sale = demoSales[index];
+  const room = minutesSinceMidnight() - 5;
+  return Math.min(sale.minutesAgo, Math.round((sale.minutesAgo / 190) * room));
+};
+
 const buildDemoSales = (): Transaction[] => {
   const now = Date.now();
   return demoSales.map((sale, index) => {
@@ -85,7 +96,7 @@ const buildDemoSales = (): Transaction[] => {
       id: `tx-demo-${index + 1}`,
       items: lines,
       total: lines.reduce((sum, line) => sum + line.price * line.qty, 0),
-      date: new Date(now - sale.minutesAgo * 60_000).toISOString(),
+      date: new Date(now - demoAgo(index) * 60_000).toISOString(),
       note: sale.note,
       customerName: sale.customer,
     };
@@ -141,11 +152,19 @@ export const useAppStore = create<StoreState>()(
           items: state.items.map((item) => (item.id === id ? { ...item, stock: Math.max(0, stock) } : item)),
         })),
       seedDemoSales: () =>
-        set((state) =>
-          state.seeded || state.transactions.length > 0
-            ? { seeded: true }
-            : { seeded: true, transactions: buildDemoSales() },
-        ),
+        set((state) => {
+          if (!state.seeded && state.transactions.length === 0) return { seeded: true, transactions: buildDemoSales() };
+          const now = Date.now();
+          return {
+            seeded: true,
+            transactions: state.transactions.map((tx) => {
+              const index = Number(/^tx-demo-(\d+)$/.exec(tx.id)?.[1]) - 1;
+              return index >= 0 && index < demoSales.length
+                ? { ...tx, date: new Date(now - demoAgo(index) * 60_000).toISOString() }
+                : tx;
+            }),
+          };
+        }),
     }),
     {
       name: 'umkm-simple-tools',

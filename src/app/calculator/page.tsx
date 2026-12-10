@@ -39,6 +39,15 @@ export default function CalculatorPage() {
     [cart, discountType, discountValue],
   );
 
+  const discountNum = Number(discountValue || 0);
+  const discountError =
+    discountType === 'percent' && discountNum > 100
+      ? 'Diskon persen maksimal 100.'
+      : discountType === 'fixed' && discountNum > calculation.subtotal && calculation.subtotal > 0
+        ? 'Diskon melebihi subtotal.'
+        : '';
+  const [discountBad, setDiscountBad] = useState(false);
+  const blocked = cart.length === 0 ? 'Ketuk peti di rak dulu untuk mengisi struk.' : discountError || '';
   const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
   const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
   const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
@@ -64,7 +73,7 @@ export default function CalculatorPage() {
   const removeFromCart = (name: string) => setCart((current) => current.filter((line) => line.name !== name));
 
   const save = () => {
-    if (cart.length === 0) return;
+    if (blocked) return;
     const transaction: Transaction = {
       id: makeId('tx'),
       items: cart,
@@ -173,7 +182,8 @@ export default function CalculatorPage() {
               <div className="pair">
                 <label className="field">
                   <span>Diskon</span>
-                  <input name="diskon" inputMode="numeric" autoComplete="off" type="text" value={discountValue} onChange={(e) => setDiscountValue(digitsOnly(e.target.value))} />
+                  <input name="diskon" inputMode="numeric" autoComplete="off" type="text" value={discountValue} onChange={(e) => { setDiscountBad(e.target.value !== digitsOnly(e.target.value)); setDiscountValue(digitsOnly(e.target.value)); }} aria-invalid={Boolean(discountError || discountBad)} />
+                  {discountBad || discountError ? <span className="field-error" role="alert">{discountBad ? 'Hanya angka, tanpa minus atau huruf.' : discountError}</span> : null}
                 </label>
                 <label className="field">
                   <span>Jenis diskon</span>
@@ -203,20 +213,21 @@ export default function CalculatorPage() {
             </div>
           </dl>
 
-          <button type="button" className="btn btn--primary btn--wide slip-save" onClick={save} disabled={cart.length === 0}>
+          <button type="button" className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
             Simpan struk
           </button>
+          {blocked && cart.length > 0 ? <p className="reason">{blocked}</p> : null}
         </div>
       </aside>
 
       {cart.length > 0 ? (
         <div className="paybar">
           <span className="paybar-info">
-            {totalQty} barang
+            {totalQty}&nbsp;barang
             <strong>{rupiah(calculation.total)}</strong>
           </span>
-          <button type="button" className="btn btn--primary" onClick={save}>
-            Simpan
+          <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
+            Simpan struk
           </button>
         </div>
       ) : null}
