@@ -40,21 +40,21 @@ type Row = [string, number, string, number, number, string];
 
 const rows: Row[] = [
   ['Beras Ramos 5 kg', 72500, 'Sembako', 11, 4, 'karung'],
-  ['Minyak Goreng 1 L', 18500, 'Sembako', 24, 8, 'botol'],
-  ['Gula Pasir 1 kg', 17500, 'Sembako', 14, 6, 'kg'],
+  ['Minyak Goreng 1 L', 18500, 'Sembako', 23, 8, 'botol'],
+  ['Gula Pasir 1 kg', 17500, 'Sembako', 17, 6, 'kg'],
   ['Telur Ayam 1 kg', 28000, 'Sembako', 3, 5, 'kg'],
-  ['Kopi Kapal Api 165 g', 16500, 'Minuman', 32, 8, 'bungkus'],
+  ['Kopi Kapal Api 165 g', 16500, 'Minuman', 31, 8, 'bungkus'],
   ['Teh Celup Sariwangi', 7500, 'Minuman', 27, 8, 'kotak'],
-  ['Air Mineral 600 ml', 3500, 'Minuman', 40, 12, 'botol'],
+  ['Air Mineral 600 ml', 3500, 'Minuman', 38, 12, 'botol'],
   ['Susu Kental Manis', 12000, 'Minuman', 4, 6, 'kaleng'],
-  ['Mie Instan Goreng', 3200, 'Mie & Bumbu', 48, 12, 'bungkus'],
+  ['Mie Instan Goreng', 3200, 'Mie & Bumbu', 53, 15, 'bungkus'],
   ['Kecap Manis 275 ml', 14000, 'Mie & Bumbu', 19, 5, 'botol'],
   ['Garam Dapur 250 g', 3000, 'Mie & Bumbu', 22, 6, 'bungkus'],
-  ['Saus Sambal 275 ml', 12500, 'Mie & Bumbu', 20, 5, 'botol'],
+  ['Saus Sambal 275 ml', 12500, 'Mie & Bumbu', 0, 5, 'botol'],
   ['Sabun Cuci Piring', 11500, 'Rumah Tangga', 16, 5, 'bungkus'],
   ['Deterjen 800 g', 24500, 'Rumah Tangga', 8, 4, 'bungkus'],
-  ['Tisu Gulung', 9500, 'Rumah Tangga', 12, 4, 'gulung'],
-  ['Korek Api', 2000, 'Rumah Tangga', 30, 8, 'buah'],
+  ['Tisu Gulung', 9500, 'Rumah Tangga', 13, 4, 'gulung'],
+  ['Korek Api', 2000, 'Rumah Tangga', 37, 10, 'buah'],
 ];
 
 const demoItems: CatalogItem[] = rows.map(([name, price, category, stock, min, unit], index) => ({
@@ -168,13 +168,13 @@ export const useAppStore = create<StoreState>()(
     }),
     {
       name: 'umkm-simple-tools',
-      version: 2,
+      version: 3,
       storage: safeStorage,
       skipHydration: true,
       partialize: (state) => ({ items: state.items, transactions: state.transactions, seeded: state.seeded }),
       migrate: (persisted, version) => {
         const old = (persisted ?? {}) as Partial<StoreState>;
-        if (version < 2) return { items: demoItems, transactions: old.transactions ?? [], seeded: true } as StoreState;
+        if (version < 3) return { items: demoItems, transactions: old.transactions ?? [], seeded: true } as StoreState;
         return old as StoreState;
       },
     },

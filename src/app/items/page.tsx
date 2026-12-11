@@ -145,10 +145,10 @@ export default function ItemsPage() {
             <section className="rak" key={group.category} aria-label={`Rak ${group.rack}, ${group.category}`}>
               <div className="rak-head">
                 <h3 className="rak-name">
-                  Rak {group.rack}
+                  <span className="rak-no">Rak {group.rack}</span>
                   <span>{group.category}</span>
                 </h3>
-                <span className="rak-count">{group.items.length}&nbsp;jenis</span>
+                <span className="rak-count">{group.items.length}&nbsp;barang</span>
               </div>
               <div className="rows">
                 {group.items.map((item) => {

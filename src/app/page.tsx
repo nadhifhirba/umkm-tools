@@ -33,9 +33,9 @@ export default function ShelfPage() {
       <h1 className="sr-only">Rak toko</h1>
       <section className="stage-top" aria-label="Pendapatan hari ini">
         <div className="till">
-          <p className="till-label">Masuk hari ini, {today}</p>
+          <p className="till-label">Penjualan hari ini, {today}</p>
           <p className="till-figure rise">{rupiah(todayRevenue)}</p>
-          <p className="till-meta">{todayTx.length}&nbsp;struk</p>
+          <p className="till-meta">{todayTx.length}&nbsp;struk, {todayTx.reduce((n, tx) => n + tx.items.reduce((m, l) => m + l.qty, 0), 0)}&nbsp;barang terjual</p>
           <Link href="/calculator" className="btn btn--primary till-go">
             Buka kasir
           </Link>
@@ -50,16 +50,21 @@ export default function ShelfPage() {
               {low.length === 0 ? (
                 <p className="empty-line">Semua rak masih aman.</p>
               ) : (
+                <>
                 <ul>
                   {low.map((item) => (
                     <li key={item.id}>
                       <button type="button" className="restock-row" onClick={() => setSelectedId(item.id)}>
                         <span>{item.name}</span>
-                        <span className="restock-left">Sisa&nbsp;{item.stock}</span>
+                        <span className="restock-left">{item.stock === 0 ? 'Habis' : <>Sisa&nbsp;{item.stock}&nbsp;{item.unit}</>}</span>
                       </button>
                     </li>
                   ))}
                 </ul>
+                <button type="button" className="btn btn--wide restock-go" onClick={() => setSelectedId(low[0].id)}>
+                  Catat kulakan
+                </button>
+                </>
               )}
             </section>
           )}
@@ -70,21 +75,22 @@ export default function ShelfPage() {
         <button type="button" className="chip" aria-pressed={!lowOnly} onClick={() => setLowOnly(false)}>
           Semua barang
         </button>
-        <button type="button" className="chip chip--alert" aria-pressed={lowOnly} onClick={() => setLowOnly(true)} disabled={low.length === 0}>
-          Tipis ({low.length})
+        <button type="button" className="chip" aria-pressed={lowOnly} onClick={() => setLowOnly(true)} disabled={low.length === 0}>
+          Stok tipis ({low.length})
         </button>
       </div>
+
+      <p className="legend">Stok tipis = sisa sudah di batas yang diatur tiap barang (ubah di Katalog). Batang di sisi kiri tiap kotak menunjukkan seberapa penuh stoknya.</p>
 
       <Shelf
         items={items}
         lowOnly={lowOnly}
-        emptySlot
+        addLink
         renderItem={(item) => (
           <Crate
             key={item.id}
             item={item}
             selected={item.id === selectedId}
-            hint="atur stok"
             onPick={(picked) => setSelectedId(picked.id === selectedId ? null : picked.id)}
           />
         )}
@@ -92,7 +98,7 @@ export default function ShelfPage() {
 
       <section className="section" aria-labelledby="struk-title">
         <div className="section-head">
-          <h2 id="struk-title">Struk terakhir</h2>
+          <h2 id="struk-title" className="section-title">Struk terakhir</h2>
           <Link href="/history" className="section-link">
             Semua riwayat
           </Link>

@@ -47,7 +47,7 @@ export default function CalculatorPage() {
         ? 'Diskon melebihi subtotal.'
         : '';
   const [discountBad, setDiscountBad] = useState(false);
-  const blocked = cart.length === 0 ? 'Ketuk peti di rak dulu untuk mengisi struk.' : discountError || '';
+  const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : discountError || '';
   const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
   const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
   const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
@@ -100,7 +100,7 @@ export default function CalculatorPage() {
   return (
     <div className="split split--till">
       <div className="split-main">
-        <h1 className="rise">Kasir</h1>
+        <h1 className="sr-only">Kasir</h1>
         <Shelf
           items={items}
           renderItem={(item) => (
@@ -109,14 +109,15 @@ export default function CalculatorPage() {
               item={item}
               left={item.stock - inCart(item.name)}
               selected={inCart(item.name) > 0}
-              hint="tambah ke struk"
+              mode="sell"
+              inReceipt={inCart(item.name)}
               onPick={addToCart}
             />
           )}
         />
       </div>
 
-      <aside className="split-side split-side--first" aria-labelledby="struk-title">
+      <aside className="split-side" aria-labelledby="struk-title">
         <div className="slip" id="struk" data-empty={cart.length === 0}>
           <div className="slip-head">
             <h2 id="struk-title" className="slip-brand">
@@ -137,7 +138,7 @@ export default function CalculatorPage() {
           ) : null}
 
           {cart.length === 0 ? (
-            <p className="empty-line">Ketuk peti di rak untuk mengisi struk.</p>
+            <p className="empty-line">Ketuk barang di rak untuk mengisi struk.</p>
           ) : (
             <ul className="slip-lines">
               {cart.map((line) => (
@@ -220,17 +221,15 @@ export default function CalculatorPage() {
         </div>
       </aside>
 
-      {cart.length > 0 ? (
-        <div className="paybar">
-          <span className="paybar-info">
-            {totalQty}&nbsp;barang
-            <strong>{rupiah(calculation.total)}</strong>
-          </span>
-          <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
-            Simpan struk
-          </button>
-        </div>
-      ) : null}
+      <div className="paybar">
+        <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
+          <span>{totalQty}&nbsp;barang, lihat struk</span>
+          <strong>{rupiah(calculation.total)}</strong>
+        </a>
+        <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
+          {cart.length > 0 ? `Bayar ${rupiah(calculation.total)}` : 'Bayar'}
+        </button>
+      </div>
     </div>
   );
 }

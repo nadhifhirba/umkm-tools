@@ -15,7 +15,7 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
       <div className="panel-top">
         <div>
           <h2 className="panel-title">{item.name}</h2>
-          <span className="tag">{rupiah(item.price)}</span>
+          <p className="panel-price">Harga jual {rupiah(item.price)}</p>
         </div>
         <button type="button" className="btn btn--sm" onClick={onClose}>
           Tutup
@@ -36,7 +36,7 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
       </div>
 
       <p className="panel-note" data-state={state}>
-        {state === 'ok' ? `Aman. Ditandai tipis di ${item.min} ${item.unit}.` : state === 'low' ? `Tipis, batasnya ${item.min} ${item.unit}. Waktunya kulakan.` : 'Habis. Tidak bisa dijual sampai stok masuk.'}
+        {state === 'ok' ? `Aman. Ditandai tipis kalau tinggal ${item.min} ${item.unit} atau kurang.` : state === 'low' ? `Stok tipis: tinggal ${item.stock}, batasnya ${item.min} ${item.unit}. Waktunya kulakan.` : 'Habis. Tidak bisa dijual sampai stok masuk.'}
       </p>
 
       <div className="quick" role="group" aria-label="Barang masuk">
