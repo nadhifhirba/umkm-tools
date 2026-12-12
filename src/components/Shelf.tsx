@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { racks, rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 import { PlusIcon } from '@/components/Icons';
@@ -69,16 +70,18 @@ type ShelfProps = {
   items: CatalogItem[];
   lowOnly?: boolean;
   addLink?: boolean;
+  hideEmpty?: boolean;
   renderItem: (item: CatalogItem) => React.ReactNode;
+  renderAfter?: (item: CatalogItem) => React.ReactNode;
 };
 
-export function Shelf({ items, lowOnly = false, addLink = false, renderItem }: ShelfProps) {
+export function Shelf({ items, lowOnly = false, addLink = false, hideEmpty = false, renderItem, renderAfter }: ShelfProps) {
   return (
     <div className="rak-list">
       {racks.map((category, index) => {
         const all = items.filter((item) => item.category === category);
         const shown = lowOnly ? all.filter((item) => item.stock <= item.min) : all;
-        if (lowOnly && shown.length === 0) return null;
+        if ((lowOnly || hideEmpty) && shown.length === 0) return null;
         return (
           <section className="rak" key={category} aria-label={`Rak ${index + 1}, ${category}`}>
             <div className="rak-head">
@@ -98,7 +101,14 @@ export function Shelf({ items, lowOnly = false, addLink = false, renderItem }: S
               {shown.length === 0 ? (
                 <p className="rak-empty">Rak kosong. Isi dari Katalog.</p>
               ) : (
-                <div className="rak-row">{shown.map(renderItem)}</div>
+                <div className="rak-row">
+                  {shown.map((item) => (
+                    <Fragment key={item.id}>
+                      {renderItem(item)}
+                      {renderAfter ? renderAfter(item) : null}
+                    </Fragment>
+                  ))}
+                </div>
               )}
             </div>
           </section>

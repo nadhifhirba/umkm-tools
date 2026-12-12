@@ -53,8 +53,32 @@ export default function ItemsPage() {
   const [badChars, setBadChars] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const errors = validate(form);
   const invalid = Object.keys(errors).length > 0;
-  const shown = (key: keyof FormState) => (badChars[key] ? 'Hanya angka, tanpa minus, titik, atau huruf.' : touched[key] ? errors[key] : undefined);
+  const shown = (key: keyof FormState) =>
+    badChars[key]
+      ? `Hanya angka. Huruf dan minus dibuang${form[key] ? `, terbaca ${dotted(form[key])}` : ''}.`
+      : touched[key]
+        ? errors[key]
+        : undefined;
   const touch = (key: keyof FormState) => setTouched((current) => ({ ...current, [key]: true }));
+  const leave = (key: keyof FormState) => {
+    touch(key);
+    setBadChars((current) => ({ ...current, [key]: false }));
+  };
+  const [editorOpen, setEditorOpen] = useState(false);
+  const rowErrors = (keys: (keyof FormState)[]) => {
+    const list = keys.map((key) => shown(key)).filter(Boolean) as string[];
+    return list.length ? (
+      <ul className="row-errors" role="alert">
+        {keys.map((key) =>
+          shown(key) ? (
+            <li key={key}>
+              <strong>{({ name: 'Nama', price: 'Harga', stock: 'Sisa', min: 'Tipis di', unit: 'Satuan', category: 'Rak' } as const)[key]}:</strong> {shown(key)}
+            </li>
+          ) : null,
+        )}
+      </ul>
+    ) : null;
+  };
   const numeric = (key: 'price' | 'stock' | 'min', raw: string) => {
     const clean = digits(raw);
     setBadChars((current) => ({ ...current, [key]: clean !== raw.replace(/[.\s]/g, '') && raw !== '' }));
@@ -72,6 +96,14 @@ export default function ItemsPage() {
     [items],
   );
 
+  const openEditor = () => {
+    setEditorOpen(true);
+    window.requestAnimationFrame(() => {
+      nameRef.current?.closest('.editor')?.scrollIntoView({ block: 'nearest' });
+      nameRef.current?.focus({ preventScroll: true });
+    });
+  };
+
   const startEdit = (id: string) => {
     const target = items.find((item) => item.id === id);
     if (!target) return;
@@ -86,14 +118,14 @@ export default function ItemsPage() {
     });
     setTone('ok');
     setMessage(`Mengubah ${target.name}. Simpan kalau sudah benar.`);
-    nameRef.current?.focus();
+    openEditor();
   };
 
   const startAdd = (category: string) => {
     setEditingId(null);
     setForm({ ...emptyForm, category });
     setMessage('');
-    nameRef.current?.focus();
+    openEditor();
   };
 
   const resetForm = () => {
@@ -137,9 +169,10 @@ export default function ItemsPage() {
 
 
   return (
+    <>
+    <h1 className="rise">Katalog</h1>
     <div className="split split--catalog">
       <div className="split-main">
-        <h1 className="rise">Katalog</h1>
         <div className="rak-list">
           {shelf.map((group) => (
             <section className="rak" key={group.category} aria-label={`Rak ${group.rack}, ${group.category}`}>
@@ -195,23 +228,37 @@ export default function ItemsPage() {
         </div>
       </div>
 
-      <aside className="split-side">
-        <section className="editor" aria-labelledby="editor-title">
-          <h2 className="editor-title" id="editor-title">
-            {editingId ? 'Ubah barang' : 'Tambah barang'}
-          </h2>
+      <aside className="split-side split-side--first" data-open={editorOpen}>
+        <button type="button" className="btn btn--primary btn--wide editor-open" aria-expanded={editorOpen} aria-controls="editor" onClick={openEditor}>
+          Tambah barang
+        </button>
+        <section className="editor" id="editor" aria-labelledby="editor-title">
+          <div className="editor-head">
+            <h2 className="editor-title" id="editor-title">
+              {editingId ? 'Ubah barang' : 'Tambah barang'}
+            </h2>
+            <button
+              type="button"
+              className="btn btn--sm editor-close"
+              onClick={() => {
+                resetForm();
+                setEditorOpen(false);
+              }}
+            >
+              Tutup
+            </button>
+          </div>
 
           <label className="field" data-invalid={Boolean(shown('name'))}>
             <span>Nama barang</span>
-            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => { set({ name: e.target.value }); touch('name'); }} onBlur={() => touch('name')} placeholder="Roti Tawar Sari" aria-invalid={Boolean(shown('name'))} />
-            {shown('name') ? <span className="field-error" role="alert">{shown('name')}</span> : null}
+            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => { set({ name: e.target.value }); touch('name'); }} onBlur={() => leave('name')} placeholder="Roti Tawar Sari" aria-invalid={Boolean(shown('name'))} />
           </label>
+          {rowErrors(['name'])}
 
           <div className="pair pair--price">
             <label className="field" data-invalid={Boolean(shown('price'))}>
               <span>Harga (Rp)</span>
-              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => numeric('price', e.target.value)} onBlur={() => touch('price')} placeholder="14.500" aria-invalid={Boolean(shown('price'))} />
-              {shown('price') ? <span className="field-error" role="alert">{shown('price')}</span> : null}
+              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => numeric('price', e.target.value)} onBlur={() => leave('price')} placeholder="14.500" aria-invalid={Boolean(shown('price'))} />
             </label>
             <label className="field">
               <span>Rak</span>
@@ -224,12 +271,12 @@ export default function ItemsPage() {
               </select>
             </label>
           </div>
+          {rowErrors(['price'])}
 
           <div className="pair pair--3">
             <label className="field" data-invalid={Boolean(shown('stock'))}>
               <span>Sisa</span>
-              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => numeric('stock', e.target.value)} onBlur={() => touch('stock')} placeholder="12" aria-invalid={Boolean(shown('stock'))} />
-              {shown('stock') ? <span className="field-error" role="alert">{shown('stock')}</span> : null}
+              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => numeric('stock', e.target.value)} onBlur={() => leave('stock')} placeholder="12" aria-invalid={Boolean(shown('stock'))} />
             </label>
             <label className="field">
               <span>Satuan</span>
@@ -237,10 +284,10 @@ export default function ItemsPage() {
             </label>
             <label className="field" data-invalid={Boolean(shown('min'))}>
               <span>Tipis di</span>
-              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => numeric('min', e.target.value)} onBlur={() => touch('min')} aria-invalid={Boolean(shown('min'))} />
-              {shown('min') ? <span className="field-error" role="alert">{shown('min')}</span> : null}
+              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => numeric('min', e.target.value)} onBlur={() => leave('min')} aria-invalid={Boolean(shown('min'))} />
             </label>
           </div>
+          {rowErrors(['stock', 'min'])}
 
           <div className="editor-actions">
             <button type="button" onClick={saveItem} disabled={invalid} className="btn btn--primary btn--wide">
@@ -260,5 +307,6 @@ export default function ItemsPage() {
         </section>
       </aside>
     </div>
+    </>
   );
 }

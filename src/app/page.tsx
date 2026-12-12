@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Crate, Shelf } from '@/components/Shelf';
 import { StockPanel } from '@/components/StockPanel';
@@ -13,15 +13,10 @@ export default function ShelfPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lowOnly, setLowOnly] = useState(false);
   const [today, setToday] = useState('\u00a0');
-  const side = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setToday(new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
   }, []);
-
-  useEffect(() => {
-    if (selectedId) side.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [selectedId]);
 
   const todayTx = transactions.filter((tx) => isSameDay(tx.date));
   const todayRevenue = todayTx.reduce((sum, tx) => sum + tx.total, 0);
@@ -41,33 +36,44 @@ export default function ShelfPage() {
           </Link>
         </div>
 
-        <aside className="stage-side" ref={side}>
-          {selected ? (
-            <StockPanel item={selected} onClose={() => setSelectedId(null)} />
-          ) : (
-            <section className="restock" aria-labelledby="kulakan-title">
-              <h2 id="kulakan-title">Perlu kulakan</h2>
-              {low.length === 0 ? (
-                <p className="empty-line">Semua rak masih aman.</p>
-              ) : (
-                <>
-                <ul>
-                  {low.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" className="restock-row" onClick={() => setSelectedId(item.id)}>
-                        <span>{item.name}</span>
-                        <span className="restock-left">{item.stock === 0 ? 'Habis' : <>Sisa&nbsp;{item.stock}&nbsp;{item.unit}</>}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" className="btn btn--wide restock-go" onClick={() => setSelectedId(low[0].id)}>
-                  Catat kulakan
-                </button>
-                </>
-              )}
-            </section>
-          )}
+        <aside className="stage-side">
+          <section className="restock" aria-labelledby="kulakan-title">
+            <h2 id="kulakan-title">Perlu kulakan</h2>
+            {low.length === 0 ? (
+              <p className="empty-line">Semua rak masih aman.</p>
+            ) : (
+              <>
+              <ul>
+                {low.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className="restock-row"
+                      aria-pressed={item.id === selectedId}
+                      onClick={() => {
+                        setLowOnly(false);
+                        setSelectedId(item.id);
+                      }}
+                    >
+                      <span>{item.name}</span>
+                      <span className="restock-left">{item.stock === 0 ? 'Habis' : <>Sisa&nbsp;{item.stock}&nbsp;{item.unit}</>}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="btn btn--wide restock-go"
+                onClick={() => {
+                  setLowOnly(false);
+                  setSelectedId(low[0].id);
+                }}
+              >
+                Catat kulakan
+              </button>
+              </>
+            )}
+          </section>
         </aside>
       </section>
 
@@ -94,6 +100,7 @@ export default function ShelfPage() {
             onPick={(picked) => setSelectedId(picked.id === selectedId ? null : picked.id)}
           />
         )}
+        renderAfter={(item) => (item.id === selectedId && selected ? <StockPanel item={selected} onClose={() => setSelectedId(null)} /> : null)}
       />
 
       <section className="section" aria-labelledby="struk-title">

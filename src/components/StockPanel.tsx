@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 import { useAppStore } from '@/lib/store';
@@ -9,9 +10,14 @@ const quick = [6, 12, 24];
 export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () => void }) {
   const setStock = useAppStore((s) => s.setStock);
   const state = stockState(item.stock, item.min);
+  const box = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [item.id]);
 
   return (
-    <section className="panel" aria-label={`Stok ${item.name}`} data-state={state}>
+    <section ref={box} className="panel panel--inline" aria-label={`Stok ${item.name}`} data-state={state}>
       <div className="panel-top">
         <div>
           <h2 className="panel-title">{item.name}</h2>

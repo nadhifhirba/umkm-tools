@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Crate, Shelf } from '@/components/Shelf';
-import { MinusIcon, PlusIcon, TrashIcon } from '@/components/Icons';
+import { MinusIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import {
   buildWhatsappMessage,
@@ -29,28 +29,33 @@ export default function CalculatorPage() {
   const [discountValue, setDiscountValue] = useState('0');
   const [saved, setSaved] = useState<Transaction | null>(null);
   const [stamp, setStamp] = useState('');
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     setStamp(new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
   }, []);
 
-  const calculation = useMemo(
-    () => calculateTotals(cart, discountType, Number(discountValue || 0)),
-    [cart, discountType, discountValue],
-  );
-
   const discountNum = Number(discountValue || 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const discountError =
     discountType === 'percent' && discountNum > 100
-      ? 'Diskon persen maksimal 100.'
-      : discountType === 'fixed' && discountNum > calculation.subtotal && calculation.subtotal > 0
-        ? 'Diskon melebihi subtotal.'
+      ? `Diskon persen paling besar 100. Angka ${discountNum} belum dipakai, total masih tanpa diskon.`
+      : discountType === 'fixed' && discountNum > subtotal && subtotal > 0
+        ? `Diskon ${rupiah(discountNum)} melebihi subtotal ${rupiah(subtotal)}. Belum dipakai, total masih tanpa diskon.`
         : '';
+
+  const calculation = useMemo(
+    () => calculateTotals(cart, discountType, discountError ? 0 : discountNum),
+    [cart, discountType, discountNum, discountError],
+  );
+
   const [discountBad, setDiscountBad] = useState(false);
   const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : discountError || '';
   const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
   const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
   const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
+  const needle = query.trim().toLowerCase();
+  const found = needle ? items.filter((item) => item.name.toLowerCase().includes(needle)) : items;
 
   const addToCart = (item: CatalogItem) => {
     if (inCart(item.name) >= item.stock) return;
@@ -101,8 +106,32 @@ export default function CalculatorPage() {
     <div className="split split--till">
       <div className="split-main">
         <h1 className="sr-only">Kasir</h1>
+        <label className="search till-search">
+          <SearchIcon size={18} />
+          <span className="sr-only">Cari barang</span>
+          <input
+            type="search"
+            name="cari-barang"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari barang, misalnya kopi"
+          />
+          {query ? (
+            <button type="button" className="search-clear" onClick={() => setQuery('')}>
+              Hapus
+            </button>
+          ) : null}
+        </label>
+        {needle && found.length === 0 ? (
+          <p className="empty">
+            <strong>Tidak ada barang bernama &ldquo;{query.trim()}&rdquo;.</strong>
+            Cek ejaan, atau tambahkan barangnya di Katalog.
+          </p>
+        ) : null}
         <Shelf
-          items={items}
+          items={found}
+          hideEmpty={Boolean(needle)}
           renderItem={(item) => (
             <Crate
               key={item.id}
@@ -164,6 +193,9 @@ export default function CalculatorPage() {
                       <TrashIcon size={16} />
                     </button>
                   </div>
+                  {line.qty >= stockOf(line.name) ? (
+                    <p className="slip-max">Stok di rak tinggal {stockOf(line.name)}, semuanya sudah di struk.</p>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -184,7 +216,6 @@ export default function CalculatorPage() {
                 <label className="field">
                   <span>Diskon</span>
                   <input name="diskon" inputMode="numeric" autoComplete="off" type="text" value={discountValue} onChange={(e) => { setDiscountBad(e.target.value !== digitsOnly(e.target.value)); setDiscountValue(digitsOnly(e.target.value)); }} aria-invalid={Boolean(discountError || discountBad)} />
-                  {discountBad || discountError ? <span className="field-error" role="alert">{discountBad ? 'Hanya angka, tanpa minus atau huruf.' : discountError}</span> : null}
                 </label>
                 <label className="field">
                   <span>Jenis diskon</span>
@@ -194,6 +225,11 @@ export default function CalculatorPage() {
                   </select>
                 </label>
               </div>
+              {discountBad || discountError ? (
+                <p className="field-error field-error--row" role="alert">
+                  {discountError || 'Hanya angka, tanpa minus atau huruf.'}
+                </p>
+              ) : null}
             </div>
           </details>
 
