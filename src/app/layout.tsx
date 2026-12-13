@@ -7,20 +7,24 @@ import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import { Nav } from '@/components/Nav';
 import { Seed } from '@/components/Seed';
+import { SwRegister } from '@/components/sw-register';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: 'Rak — stok dan kasir toko kelontong',
   description:
     'Rak untuk toko kelontong: jumlah stok tertera di tiap kotak, barang yang menipis bertanda merah, ketuk barang untuk menjual atau menambah stok.',
+  appleWebApp: { capable: true, title: 'Rak' },
+  icons: { apple: '/icons/apple-touch-icon.png' },
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1e5631' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1e5631', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="id">
       <body>
+        <SwRegister />
         <a href="#main" className="skip-link">
           Langsung ke isi halaman
         </a>
