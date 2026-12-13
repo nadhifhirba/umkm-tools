@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Crate, Shelf } from '@/components/Shelf';
 import { StockPanel } from '@/components/StockPanel';
 import { useAppStore } from '@/lib/store';
-import { formatDateTime, isSameDay, rupiah } from '@/lib/receipt';
+import { formatDateTime, formatLongDay, isSameDay, rupiah } from '@/lib/receipt';
 
 export default function ShelfPage() {
   const transactions = useAppStore((s) => s.transactions);
@@ -15,7 +15,7 @@ export default function ShelfPage() {
   const [today, setToday] = useState('\u00a0');
 
   useEffect(() => {
-    setToday(new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()));
+    setToday(formatLongDay());
   }, []);
 
   const todayTx = transactions.filter((tx) => isSameDay(tx.date));

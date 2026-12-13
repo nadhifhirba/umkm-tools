@@ -53,25 +53,40 @@ export const compactRupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(Math.max(0, value))}`;
 
-export const formatDateTime = (value: string) =>
-  new Intl.DateTimeFormat('id-ID', {
+export const shopZone = 'Asia/Jakarta';
+
+export const formatDateTime = (value: string | Date) =>
+  `${new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
     timeStyle: 'short',
-  }).format(new Date(value));
+    timeZone: shopZone,
+  }).format(new Date(value))} WIB`;
 
 export const formatDateOnly = (value: string) =>
   new Intl.DateTimeFormat('id-ID', {
     dateStyle: 'medium',
+    timeZone: shopZone,
   }).format(new Date(value));
 
-export const isSameDay = (left: string, right: Date = new Date()) => {
-  const a = new Date(left);
-  return (
-    a.getFullYear() === right.getFullYear() &&
-    a.getMonth() === right.getMonth() &&
-    a.getDate() === right.getDate()
-  );
+export const formatLongDay = (value: Date = new Date()) =>
+  new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: shopZone,
+  }).format(value);
+
+export const shopDay = (value: string | Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: shopZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+
+export const shopMinutes = (value: Date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: shopZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(value);
+  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return pick('hour') * 60 + pick('minute');
 };
+
+export const isSameDay = (left: string, right: Date = new Date()) => shopDay(left) === shopDay(right);
 
 export const calculateTotals = (
   items: CartItem[],

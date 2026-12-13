@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Crate, Shelf } from '@/components/Shelf';
-import { MinusIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/Icons';
+import { ChevronIcon, MinusIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import {
   buildWhatsappMessage,
   calculateTotals,
   compactRupiah,
   makeId,
+  formatDateTime,
   rupiah,
   type CartItem,
   type CatalogItem,
@@ -32,7 +33,7 @@ export default function CalculatorPage() {
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    setStamp(new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date()));
+    setStamp(formatDateTime(new Date()));
   }, []);
 
   const discountNum = Number(discountValue || 0);
@@ -136,7 +137,7 @@ export default function CalculatorPage() {
             <Crate
               key={item.id}
               item={item}
-              left={item.stock - inCart(item.name)}
+              left={item.stock}
               selected={inCart(item.name) > 0}
               mode="sell"
               inReceipt={inCart(item.name)}
@@ -202,7 +203,10 @@ export default function CalculatorPage() {
           )}
 
           <details className="extras">
-            <summary>Pelanggan, catatan, diskon</summary>
+            <summary>
+              <span>Pelanggan, catatan, diskon</span>
+              <ChevronIcon size={18} className="extras-chevron" />
+            </summary>
             <div className="extras-body">
               <label className="field">
                 <span>Nama pelanggan</span>
@@ -253,7 +257,6 @@ export default function CalculatorPage() {
           <button type="button" className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
             Simpan struk
           </button>
-          {blocked && cart.length > 0 ? <p className="reason">{blocked}</p> : null}
         </div>
       </aside>
 

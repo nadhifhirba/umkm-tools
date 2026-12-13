@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { CatalogItem, Transaction } from './receipt';
-import { makeId } from './receipt';
+import { makeId, shopDay, shopMinutes } from './receipt';
 
 const memoryStorage = (() => {
   const store = new Map<string, string>();
@@ -74,10 +74,7 @@ const demoSales: Array<{ customer: string; note: string; minutesAgo: number; lin
   { customer: 'Mbak Sari', note: 'Diantar jam 4', minutesAgo: 190, lines: [['Susu Kental Manis', 2], ['Gula Pasir 1 kg', 2]] },
 ];
 
-const minutesSinceMidnight = () => {
-  const now = new Date();
-  return Math.max(30, now.getHours() * 60 + now.getMinutes());
-};
+const minutesSinceMidnight = () => Math.max(30, shopMinutes());
 
 const demoAgo = (index: number) => {
   const sale = demoSales[index];
@@ -154,6 +151,9 @@ export const useAppStore = create<StoreState>()(
       seedDemoSales: () =>
         set((state) => {
           if (!state.seeded && state.transactions.length === 0) return { seeded: true, transactions: buildDemoSales() };
+          const today = shopDay(new Date());
+          const stale = state.transactions.some((tx) => /^tx-demo-\d+$/.test(tx.id) && shopDay(tx.date) !== today);
+          if (!stale) return { seeded: true };
           const now = Date.now();
           return {
             seeded: true,

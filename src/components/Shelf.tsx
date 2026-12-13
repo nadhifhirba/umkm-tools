@@ -51,6 +51,7 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
           <span className="crate-price">{rupiah(item.price)}</span>
           <span className="crate-left">
             Sisa {left} {item.unit}
+            {inReceipt > 0 ? <span className="crate-held">di struk {inReceipt}</span> : null}
           </span>
         </>
       ) : (

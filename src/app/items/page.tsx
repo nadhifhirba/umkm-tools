@@ -50,13 +50,14 @@ export default function ItemsPage() {
   const nameRef = useRef<HTMLInputElement>(null);
   const set = (patch: Partial<FormState>) => setForm((current) => ({ ...current, ...patch }));
   const [touched, setTouched] = useState<Partial<Record<keyof FormState, boolean>>>({});
+  const [attempted, setAttempted] = useState(false);
   const [badChars, setBadChars] = useState<Partial<Record<keyof FormState, boolean>>>({});
   const errors = validate(form);
   const invalid = Object.keys(errors).length > 0;
   const shown = (key: keyof FormState) =>
     badChars[key]
       ? `Hanya angka. Huruf dan minus dibuang${form[key] ? `, terbaca ${dotted(form[key])}` : ''}.`
-      : touched[key]
+      : attempted || (touched[key] && form[key] !== '' && form[key] !== emptyForm[key])
         ? errors[key]
         : undefined;
   const touch = (key: keyof FormState) => setTouched((current) => ({ ...current, [key]: true }));
@@ -123,6 +124,9 @@ export default function ItemsPage() {
 
   const startAdd = (category: string) => {
     setEditingId(null);
+    setConfirmId(null);
+    setAttempted(false);
+    setTouched({});
     setForm({ ...emptyForm, category });
     setMessage('');
     openEditor();
@@ -130,6 +134,8 @@ export default function ItemsPage() {
 
   const resetForm = () => {
     setEditingId(null);
+    setConfirmId(null);
+    setAttempted(false);
     setForm(emptyForm);
     setTouched({});
     setBadChars({});
@@ -137,7 +143,10 @@ export default function ItemsPage() {
   };
 
   const saveItem = () => {
-    if (invalid) return;
+    if (invalid) {
+      setAttempted(true);
+      return;
+    }
     const price = Number(form.price);
     const payload = {
       name: form.name.trim(),
@@ -156,15 +165,20 @@ export default function ItemsPage() {
     }
     setTone('ok');
     setEditingId(null);
+    setAttempted(false);
     setForm(emptyForm);
     setTouched({});
     setBadChars({});
   };
 
   const confirmRemove = (id: string) => {
+    const gone = items.find((item) => item.id === id)?.name;
     removeItem(id);
-    setConfirmId(null);
-    if (editingId === id) resetForm();
+    resetForm();
+    if (gone) {
+      setTone('ok');
+      setMessage(`${gone} sudah dihapus dari katalog.`);
+    }
   };
 
 
@@ -197,25 +211,11 @@ export default function ItemsPage() {
                           </span>
                         </p>
                       </div>
-                      {confirmId === item.id ? (
-                        <div className="item-actions" role="group" aria-label={`Hapus ${item.name}?`}>
-                          <button type="button" className="btn btn--sm btn--danger-solid" onClick={() => confirmRemove(item.id)}>
-                            Ya, hapus
-                          </button>
-                          <button type="button" className="btn btn--sm" onClick={() => setConfirmId(null)}>
-                            Batal
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="item-actions">
-                          <button type="button" onClick={() => startEdit(item.id)} className="btn btn--sm" aria-label={`Ubah ${item.name}`}>
-                            Ubah
-                          </button>
-                          <button type="button" onClick={() => setConfirmId(item.id)} className="btn btn--sm btn--danger" aria-label={`Hapus ${item.name}`}>
-                            Hapus
-                          </button>
-                        </div>
-                      )}
+                      <div className="item-actions">
+                        <button type="button" onClick={() => startEdit(item.id)} className="btn btn--sm" aria-label={`Ubah ${item.name}`} aria-pressed={editingId === item.id}>
+                          Ubah
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -290,14 +290,36 @@ export default function ItemsPage() {
           {rowErrors(['stock', 'min'])}
 
           <div className="editor-actions">
-            <button type="button" onClick={saveItem} disabled={invalid} className="btn btn--primary btn--wide">
+            <button type="button" onClick={saveItem} aria-disabled={attempted && invalid} className="btn btn--primary btn--wide">
               {editingId ? 'Simpan perubahan' : 'Tambah ke rak'}
             </button>
             <button type="button" onClick={resetForm} className="btn btn--wide">
               {editingId ? 'Batal' : 'Kosongkan'}
             </button>
           </div>
-          {invalid ? <p className="reason">{reason}</p> : null}
+          {attempted && invalid ? <p className="reason">{reason}</p> : null}
+
+          {editingId ? (
+            <div className="editor-remove">
+              {confirmId === editingId ? (
+                <>
+                  <p className="editor-remove-ask">Hapus {form.name || 'barang ini'} dari katalog? Riwayat struk tetap ada.</p>
+                  <div className="item-actions" role="group" aria-label="Konfirmasi hapus barang">
+                    <button type="button" className="btn btn--sm btn--danger-solid" onClick={() => confirmRemove(editingId)}>
+                      Ya, hapus
+                    </button>
+                    <button type="button" className="btn btn--sm" onClick={() => setConfirmId(null)}>
+                      Batal
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className="btn btn--sm btn--danger" onClick={() => setConfirmId(editingId)}>
+                  Hapus barang ini
+                </button>
+              )}
+            </div>
+          ) : null}
 
           {message ? (
             <p className="notice" data-tone={tone} role="status">

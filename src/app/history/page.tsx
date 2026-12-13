@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SearchIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
-import { buildWhatsappMessage, formatDateTime, rupiah } from '@/lib/receipt';
+import { buildWhatsappMessage, formatDateTime, isSameDay, rupiah } from '@/lib/receipt';
 
 export default function HistoryPage() {
   const transactions = useAppStore((state) => state.transactions);
@@ -26,6 +26,12 @@ export default function HistoryPage() {
     return transactions.filter((transaction) => transaction.customerName.toLowerCase().includes(term));
   }, [search, transactions]);
 
+  const todayTx = transactions.filter((tx) => isSameDay(tx.date));
+  const sold = new Map<string, number>();
+  todayTx.forEach((tx) => tx.items.forEach((line) => sold.set(line.name, (sold.get(line.name) ?? 0) + line.qty)));
+  const topSold = [...sold.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const todayQty = todayTx.reduce((n, tx) => n + tx.items.reduce((m, line) => m + line.qty, 0), 0);
+
   const selected = filtered.find((transaction) => transaction.id === selectedId) ?? filtered[0] ?? null;
 
   const exportTransaction = () => {
@@ -47,7 +53,7 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <h1 className="rise">Riwayat</h1>
+      <h1 className="rise page-title">Riwayat</h1>
 
       <div className="split split--book">
         <div className="split-main">
@@ -98,6 +104,39 @@ export default function HistoryPage() {
               ))
             )}
           </div>
+
+          <section className="recap" aria-labelledby="rekap-title">
+            <h2 id="rekap-title" className="recap-title">Rekap hari ini</h2>
+            <dl className="recap-figures">
+              <div>
+                <dt>Struk</dt>
+                <dd>{todayTx.length}</dd>
+              </div>
+              <div>
+                <dt>Barang</dt>
+                <dd>{todayQty}</dd>
+              </div>
+              <div>
+                <dt>Uang masuk</dt>
+                <dd>{rupiah(todayTx.reduce((sum, tx) => sum + tx.total, 0))}</dd>
+              </div>
+            </dl>
+            {topSold.length > 0 ? (
+              <>
+                <h3 className="recap-sub">Paling laku</h3>
+                <ol className="recap-list">
+                  {topSold.map(([name, qty]) => (
+                    <li key={name}>
+                      <span>{name}</span>
+                      <span>{qty}&nbsp;terjual</span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="empty-line">Belum ada struk hari ini.</p>
+            )}
+          </section>
         </div>
 
         <div className="split-side">

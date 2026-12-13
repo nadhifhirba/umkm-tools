@@ -276,7 +276,12 @@ h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; lin
 .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; background: transparent; border: 2px solid var(--red-ink); color: var(--red-ink); }
 .saved { padding: 12px; background: var(--field); border-left: 4px solid var(--ink); margin-bottom: 10px; display: grid; gap: 10px; font-size: 1rem; justify-items: start; }
 .extras { margin: 8px 0; }
-.extras summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; }
+.extras summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px; border: 2px solid var(--ink); background: var(--field); cursor: pointer; font-weight: 600; font-size: 0.9375rem; list-style: none; }
+.extras summary::-webkit-details-marker { display: none; }
+.extras-chevron { flex: none; transition: transform 160ms ease; }
+.extras[open] summary { margin-bottom: 12px; }
+.extras[open] .extras-chevron { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .extras-chevron { transition: none; } }
 .extras-body { display: grid; gap: 12px; padding-bottom: 8px; }
 .slip-sums { display: grid; gap: 4px; margin: 8px 0 14px; }
 .slip-sums > div, .slip-total, .pair-row { display: flex; justify-content: space-between; gap: 12px; }
@@ -314,7 +319,7 @@ h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; lin
 
 /* forms */
 .field { display: grid; gap: 4px; min-width: 0; }
-.field > span { font-size: var(--t-mid); font-weight: 500; color: var(--ink-2); }
+.field > span { font-size: 1rem; font-weight: 500; color: var(--ink-2); }
 input, select {
   width: 100%;
   min-width: 0;
@@ -381,6 +386,23 @@ input::placeholder { color: var(--ink-3); }
 .empty { padding: 16px; border: 2px dashed var(--rule); display: grid; gap: 4px; font-size: 1rem; color: var(--ink-2); }
 .empty strong { color: var(--ink); }
 .split--book { margin-top: 8px; }
+h1.page-title { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1; margin-bottom: 16px; }
+.recap { margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--ink); display: grid; gap: 12px; }
+.recap-title { font-size: 1.5rem; }
+.recap-figures { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 8px 32px; }
+.recap-figures dt { font-size: 1rem; color: var(--ink-2); }
+.recap-figures dd { font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.recap-sub { font-family: var(--font-text); font-size: 1rem; font-weight: 600; }
+.recap-list { margin: 0; padding: 0; list-style: none; display: grid; }
+.recap-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 1rem; }
+.recap-list li span:last-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 61.99rem) {
+  .split--book > .split-main { display: contents; }
+  .split--book .recap { order: 1; margin-top: 0; }
+}
+.editor-remove { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); justify-items: start; }
+.editor-remove-ask { font-size: 1rem; }
+.btn[aria-disabled="true"] { opacity: 0.55; }
 
 @media (max-width: 30rem) {
   .board { padding: 16px 12px 120px; }
@@ -490,7 +512,8 @@ input:not(:placeholder-shown) { color: var(--ink); font-weight: 600; }
 .crate-sell { font-size: 1rem; color: var(--ink-2); white-space: nowrap; }
 .crate[data-mode="sell"] .crate-name { padding-right: 32px; }
 .crate-price { margin-top: auto; font-family: var(--font-display); font-weight: 800; font-size: 2.125rem; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.crate-left { font-size: 1rem; color: var(--ink-2); }
+.crate-left { font-size: 1rem; color: var(--ink-2); display: grid; }
+.crate-held { color: var(--ink); font-weight: 600; }
 .crate-plus { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; min-width: 32px; height: 32px; background: var(--ink); color: var(--paper); }
 .crate-qty { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; padding: 0 6px; }
 @media (max-width: 30rem) { .crate { min-height: 176px; flex-basis: 150px; } .crate-num { font-size: 3.25rem; } .crate-price { font-size: 1.75rem; } }
