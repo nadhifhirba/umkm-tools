@@ -260,15 +260,17 @@ export default function CalculatorPage() {
         </div>
       </aside>
 
-      <div className="paybar">
-        <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
-          <span>{totalQty}&nbsp;barang, lihat struk</span>
-          <strong>{rupiah(calculation.total)}</strong>
-        </a>
-        <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
-          {cart.length > 0 ? `Bayar ${rupiah(calculation.total)}` : 'Bayar'}
-        </button>
-      </div>
+      {cart.length > 0 ? (
+        <div className="paybar">
+          <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
+            <span>{totalQty}&nbsp;barang, lihat struk</span>
+            <strong>{rupiah(calculation.total)}</strong>
+          </a>
+          <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
+            Simpan struk
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -58,6 +58,39 @@ export default function HistoryPage() {
       <div className="split split--book">
         <div className="split-main">
           <h2 className="sr-only">Daftar struk</h2>
+          <section className="recap" aria-labelledby="rekap-title">
+            <h2 id="rekap-title" className="recap-title">Rekap hari ini</h2>
+            <dl className="recap-figures">
+              <div>
+                <dt>Struk</dt>
+                <dd>{todayTx.length}</dd>
+              </div>
+              <div>
+                <dt>Barang</dt>
+                <dd>{todayQty}</dd>
+              </div>
+              <div>
+                <dt>Uang masuk</dt>
+                <dd>{rupiah(todayTx.reduce((sum, tx) => sum + tx.total, 0))}</dd>
+              </div>
+            </dl>
+            {topSold.length > 0 ? (
+              <>
+                <h3 className="recap-sub">Paling laku</h3>
+                <ol className="recap-list">
+                  {topSold.map(([name, qty]) => (
+                    <li key={name}>
+                      <span>{name}</span>
+                      <span>{qty}&nbsp;terjual</span>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : (
+              <p className="empty-line">Belum ada struk hari ini.</p>
+            )}
+          </section>
+
           <label className="search">
             <SearchIcon size={18} />
             <span className="sr-only">Cari struk berdasarkan nama pelanggan</span>
@@ -105,38 +138,6 @@ export default function HistoryPage() {
             )}
           </div>
 
-          <section className="recap" aria-labelledby="rekap-title">
-            <h2 id="rekap-title" className="recap-title">Rekap hari ini</h2>
-            <dl className="recap-figures">
-              <div>
-                <dt>Struk</dt>
-                <dd>{todayTx.length}</dd>
-              </div>
-              <div>
-                <dt>Barang</dt>
-                <dd>{todayQty}</dd>
-              </div>
-              <div>
-                <dt>Uang masuk</dt>
-                <dd>{rupiah(todayTx.reduce((sum, tx) => sum + tx.total, 0))}</dd>
-              </div>
-            </dl>
-            {topSold.length > 0 ? (
-              <>
-                <h3 className="recap-sub">Paling laku</h3>
-                <ol className="recap-list">
-                  {topSold.map(([name, qty]) => (
-                    <li key={name}>
-                      <span>{name}</span>
-                      <span>{qty}&nbsp;terjual</span>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            ) : (
-              <p className="empty-line">Belum ada struk hari ini.</p>
-            )}
-          </section>
         </div>
 
         <div className="split-side">
@@ -183,7 +184,7 @@ export default function HistoryPage() {
 
               <div className="detail-actions">
                 <button className="btn btn--primary" type="button" onClick={exportTransaction}>
-                  Kirim ulang struk
+                  Kirim ulang lewat WhatsApp
                 </button>
                 {confirming ? (
                   <>

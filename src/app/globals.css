@@ -387,7 +387,7 @@ input::placeholder { color: var(--ink-3); }
 .empty strong { color: var(--ink); }
 .split--book { margin-top: 8px; }
 h1.page-title { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1; margin-bottom: 16px; }
-.recap { margin-top: 24px; padding-top: 16px; border-top: 2px solid var(--ink); display: grid; gap: 12px; }
+.recap { margin-bottom: 20px; padding-bottom: 16px; border-bottom: 2px solid var(--ink); display: grid; gap: 12px; }
 .recap-title { font-size: 1.5rem; }
 .recap-figures { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; gap: 8px 32px; }
 .recap-figures dt { font-size: 1rem; color: var(--ink-2); }
@@ -398,7 +398,7 @@ h1.page-title { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1; margin-bo
 .recap-list li span:last-child { color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 61.99rem) {
   .split--book > .split-main { display: contents; }
-  .split--book .recap { order: 1; margin-top: 0; }
+  .split--book .recap { order: -1; }
 }
 .editor-remove { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--rule); justify-items: start; }
 .editor-remove-ask { font-size: 1rem; }
