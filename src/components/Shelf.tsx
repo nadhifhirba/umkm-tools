@@ -11,6 +11,7 @@ type CrateProps = {
   inReceipt?: number;
   mode?: 'stock' | 'sell';
   selected?: boolean;
+  full?: boolean;
   onPick: (item: CatalogItem) => void;
 };
 
@@ -21,11 +22,11 @@ const fillOf = (left: number, min: number) => {
 
 const tieName = (name: string) => name.replace(/ (\S{1,5})$/, '\u00a0$1');
 
-export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', selected = false, onPick }: CrateProps) {
+export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', selected = false, full = false, onPick }: CrateProps) {
   const state = stockState(left, item.min);
   const sell = mode === 'sell';
   const label = sell
-    ? `${item.name}, ${rupiah(item.price)}, sisa ${left} ${item.unit}${inReceipt ? `, ${inReceipt} di struk` : ''}, ketuk untuk menambah ke struk`
+    ? `${item.name}, ${rupiah(item.price)}, sisa ${left} ${item.unit}${full ? ', semua sudah di struk' : `${inReceipt ? `, ${inReceipt} di struk` : ''}, ketuk untuk menambah ke struk`}`
     : `${item.name}, sisa ${left} ${item.unit}, harga jual ${rupiah(item.price)}, ketuk untuk atur stok`;
   return (
     <button
@@ -34,9 +35,11 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
       data-state={state}
       data-mode={mode}
       data-selected={selected}
+      data-full={sell && full ? true : undefined}
       style={{ '--fill': fillOf(left, item.min) } as React.CSSProperties}
       disabled={sell && state === 'out'}
-      onClick={() => onPick(item)}
+      aria-disabled={sell && full ? true : undefined}
+      onClick={() => (sell && full ? undefined : onPick(item))}
       aria-label={label}
     >
       {state !== 'ok' ? <span className="crate-flag">{state === 'out' ? 'Habis' : 'Tipis'}</span> : null}
@@ -50,8 +53,14 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
         <>
           <span className="crate-price">{rupiah(item.price)}</span>
           <span className="crate-left">
-            Sisa {left} {item.unit}
-            {inReceipt > 0 ? <span className="crate-held">di struk {inReceipt}</span> : null}
+            {full ? (
+              <span className="crate-held">Semua sudah di struk</span>
+            ) : (
+              <>
+                Sisa {left} {item.unit}
+                {inReceipt > 0 ? <span className="crate-held">di struk {inReceipt}</span> : null}
+              </>
+            )}
           </span>
         </>
       ) : (

@@ -6,6 +6,7 @@ import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import { Nav } from '@/components/Nav';
+import { Mark, Wordmark } from '@/components/logo';
 import { Seed } from '@/components/Seed';
 import { SwRegister } from '@/components/sw-register';
 import './globals.css';
@@ -31,13 +32,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <header className="topbar">
           <div className="topbar-inner">
             <Link href="/" className="wordmark" aria-label="Rak, ke beranda">
-              <svg className="wordmark-mark" width="34" height="30" viewBox="0 0 34 30" aria-hidden="true" focusable="false">
-                <rect x="1" y="1" width="32" height="28" fill="none" stroke="currentColor" strokeWidth="2.5" />
-                <rect x="5" y="19" width="24" height="6" fill="currentColor" />
-                <rect x="5" y="11" width="16" height="6" fill="currentColor" />
-                <rect x="5" y="4" width="9" height="5" fill="currentColor" />
-              </svg>
-              Rak
+              <Mark className="wordmark-mark" />
+              <Wordmark className="wordmark-word" />
             </Link>
             <Nav />
           </div>

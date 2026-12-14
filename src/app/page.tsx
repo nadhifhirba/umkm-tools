@@ -28,6 +28,18 @@ export default function ShelfPage() {
       <h1 className="sr-only">Rak toko</h1>
       <section className="stage-top" aria-label="Pendapatan hari ini">
         <div className="till">
+          <div className="till-art">
+            <img
+              src="/hero-1600.webp"
+              srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
+              sizes="(min-width: 80rem) 440px, (min-width: 62rem) 650px, 160vw"
+              width={1600}
+              height={900}
+              loading="eager"
+              decoding="async"
+              alt="Tiga krat hijau di atas rak kayu: botol, kaleng, dan satu toples besar."
+            />
+          </div>
           <p className="till-label">Penjualan hari ini, {today}</p>
           <p className="till-figure rise">{rupiah(todayRevenue)}</p>
           <p className="till-meta">{todayTx.length}&nbsp;struk, {todayTx.reduce((n, tx) => n + tx.items.reduce((m, l) => m + l.qty, 0), 0)}&nbsp;barang terjual</p>

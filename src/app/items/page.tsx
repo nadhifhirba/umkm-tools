@@ -29,9 +29,9 @@ const validate = (form: FormState): Errors => {
   if (!form.price) errors.price = 'Harga wajib diisi.';
   else if (price <= 0) errors.price = 'Harga harus lebih dari nol.';
   else if (price > maxPrice) errors.price = 'Harga terlalu besar, maksimal Rp\u00a0100.000.000.';
-  if (form.stock === '') errors.stock = 'Isi sisa stok, boleh 0.';
+  if (form.stock === '') errors.stock = 'Isi sisa stok';
   else if (Number(form.stock) > maxStock) errors.stock = 'Terlalu banyak, maksimal 99.999.';
-  if (form.min === '') errors.min = 'Isi batas merah, boleh 0.';
+  if (form.min === '') errors.min = 'Isi batas merah';
   else if (Number(form.min) > maxStock) errors.min = 'Terlalu besar, maksimal 99.999.';
   return errors;
 };
@@ -142,9 +142,17 @@ export default function ItemsPage() {
     setMessage('');
   };
 
+  const editorRef = useRef<HTMLElement>(null);
   const saveItem = () => {
     if (invalid) {
       setAttempted(true);
+      const first = (['name', 'price', 'stock', 'min'] as const).find((key) => errors[key]);
+      const names = { name: 'nama-barang', price: 'harga', stock: 'stok', min: 'batas' } as const;
+      const field = first ? editorRef.current?.querySelector<HTMLInputElement>(`input[name="${names[first]}"]`) : null;
+      if (field) {
+        field.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        field.focus({ preventScroll: true });
+      }
       return;
     }
     const price = Number(form.price);
@@ -232,7 +240,7 @@ export default function ItemsPage() {
         <button type="button" className="btn btn--primary btn--wide editor-open" aria-expanded={editorOpen} aria-controls="editor" onClick={openEditor}>
           Tambah barang
         </button>
-        <section className="editor" id="editor" aria-labelledby="editor-title">
+        <section className="editor" id="editor" ref={editorRef} aria-labelledby="editor-title">
           <div className="editor-head">
             <h2 className="editor-title" id="editor-title">
               {editingId ? 'Ubah barang' : 'Tambah barang'}
@@ -251,14 +259,14 @@ export default function ItemsPage() {
 
           <label className="field" data-invalid={Boolean(shown('name'))}>
             <span>Nama barang</span>
-            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => { set({ name: e.target.value }); touch('name'); }} onBlur={() => leave('name')} placeholder="Roti Tawar Sari" aria-invalid={Boolean(shown('name'))} />
+            <input ref={nameRef} name="nama-barang" autoComplete="off" type="text" value={form.name} onChange={(e) => { set({ name: e.target.value }); touch('name'); }} onBlur={() => leave('name')} placeholder="mis. Roti Tawar Sari" aria-invalid={Boolean(shown('name'))} />
           </label>
           {rowErrors(['name'])}
 
           <div className="pair pair--price">
             <label className="field" data-invalid={Boolean(shown('price'))}>
               <span>Harga (Rp)</span>
-              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => numeric('price', e.target.value)} onBlur={() => leave('price')} placeholder="14.500" aria-invalid={Boolean(shown('price'))} />
+              <input name="harga" inputMode="numeric" autoComplete="off" type="text" value={dotted(form.price)} onChange={(e) => numeric('price', e.target.value)} onBlur={() => leave('price')} placeholder="mis. 14.500" aria-invalid={Boolean(shown('price'))} />
             </label>
             <label className="field">
               <span>Rak</span>
@@ -276,18 +284,19 @@ export default function ItemsPage() {
           <div className="pair pair--3">
             <label className="field" data-invalid={Boolean(shown('stock'))}>
               <span>Sisa</span>
-              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => numeric('stock', e.target.value)} onBlur={() => leave('stock')} placeholder="12" aria-invalid={Boolean(shown('stock'))} />
+              <input name="stok" inputMode="numeric" autoComplete="off" type="text" value={form.stock} onChange={(e) => numeric('stock', e.target.value)} onBlur={() => leave('stock')} placeholder="mis. 12" aria-invalid={Boolean(shown('stock'))} aria-describedby="stok-galat" />
+              <span className="field-error field-error--under" id="stok-galat" role="alert">{shown('stock') ?? ''}</span>
             </label>
             <label className="field">
               <span>Satuan</span>
-              <input name="satuan" autoComplete="off" type="text" value={form.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="bungkus" />
+              <input name="satuan" autoComplete="off" type="text" value={form.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="mis. bungkus" />
             </label>
             <label className="field" data-invalid={Boolean(shown('min'))}>
               <span>Tipis di</span>
-              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => numeric('min', e.target.value)} onBlur={() => leave('min')} aria-invalid={Boolean(shown('min'))} />
+              <input name="batas" inputMode="numeric" autoComplete="off" type="text" value={form.min} onChange={(e) => numeric('min', e.target.value)} onBlur={() => leave('min')} aria-invalid={Boolean(shown('min'))} aria-describedby="batas-galat" />
+              <span className="field-error field-error--under" id="batas-galat" role="alert">{shown('min') ?? ''}</span>
             </label>
           </div>
-          {rowErrors(['stock', 'min'])}
 
           <div className="editor-actions">
             <button type="button" onClick={saveItem} aria-disabled={attempted && invalid} className="btn btn--primary btn--wide">

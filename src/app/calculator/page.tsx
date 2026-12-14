@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Crate, Shelf } from '@/components/Shelf';
 import { ChevronIcon, MinusIcon, PlusIcon, SearchIcon, TrashIcon } from '@/components/Icons';
+import { Mark, Wordmark } from '@/components/logo';
 import { useAppStore } from '@/lib/store';
 import {
   buildWhatsappMessage,
@@ -31,6 +32,23 @@ export default function CalculatorPage() {
   const [saved, setSaved] = useState<Transaction | null>(null);
   const [stamp, setStamp] = useState('');
   const [query, setQuery] = useState('');
+  const [undo, setUndo] = useState<{ line: CartItem; index: number } | null>(null);
+  const [saveInView, setSaveInView] = useState(false);
+  const saveRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const target = saveRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setSaveInView(entry.isIntersecting), { threshold: 0.6 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [undo]);
 
   useEffect(() => {
     setStamp(formatDateTime(new Date()));
@@ -76,7 +94,30 @@ export default function CalculatorPage() {
     );
   };
 
-  const removeFromCart = (name: string) => setCart((current) => current.filter((line) => line.name !== name));
+  const removeFromCart = (name: string) => {
+    const index = cart.findIndex((line) => line.name === name);
+    if (index < 0) return;
+    setUndo({ line: cart[index], index });
+    setCart((current) => current.filter((line) => line.name !== name));
+  };
+
+  const restoreLine = () => {
+    if (!undo) return;
+    const { line, index } = undo;
+    setSaved(null);
+    setCart((current) => {
+      const existing = current.find((entry) => entry.name === line.name);
+      if (existing) {
+        return current.map((entry) =>
+          entry.name === line.name ? { ...entry, qty: Math.min(stockOf(line.name), entry.qty + line.qty) } : entry,
+        );
+      }
+      const next = [...current];
+      next.splice(Math.min(index, next.length), 0, { ...line, qty: Math.min(stockOf(line.name), line.qty) });
+      return next;
+    });
+    setUndo(null);
+  };
 
   const save = () => {
     if (blocked) return;
@@ -89,6 +130,7 @@ export default function CalculatorPage() {
       customerName,
     };
     addTransaction(transaction);
+    setUndo(null);
     setSaved(transaction);
     setCart([]);
     setCustomerName('');
@@ -141,6 +183,7 @@ export default function CalculatorPage() {
               selected={inCart(item.name) > 0}
               mode="sell"
               inReceipt={inCart(item.name)}
+              full={inCart(item.name) > 0 && inCart(item.name) >= item.stock}
               onPick={addToCart}
             />
           )}
@@ -149,6 +192,10 @@ export default function CalculatorPage() {
 
       <aside className="split-side" aria-labelledby="struk-title">
         <div className="slip" id="struk" data-empty={cart.length === 0}>
+          <p className="slip-logo">
+            <Mark className="slip-logo-mark" />
+            <Wordmark className="slip-logo-word" title="Rak" />
+          </p>
           <div className="slip-head">
             <h2 id="struk-title" className="slip-brand">
               Struk baru
@@ -254,14 +301,25 @@ export default function CalculatorPage() {
             </div>
           </dl>
 
-          <button type="button" className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
+          <button type="button" ref={saveRef} className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
             Simpan struk
           </button>
         </div>
       </aside>
 
+      {undo ? (
+        <div className="toast" data-lifted={cart.length > 0 && !saveInView} role="status">
+          <span>
+            {undo.line.name} dibatalkan.
+          </span>
+          <button type="button" className="toast-action" onClick={restoreLine}>
+            Urungkan
+          </button>
+        </div>
+      ) : null}
+
       {cart.length > 0 ? (
-        <div className="paybar">
+        <div className="paybar" data-away={saveInView} inert={saveInView}>
           <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
             <span>{totalQty}&nbsp;barang, lihat struk</span>
             <strong>{rupiah(calculation.total)}</strong>

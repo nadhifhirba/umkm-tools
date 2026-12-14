@@ -628,3 +628,88 @@ body {
 }
 .offline-retry:active { opacity: 0.7; }
 .offline-retry:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+/* brand */
+.wordmark-mark { width: 34px; height: 34px; }
+.wordmark-word { height: 31px; width: auto; display: block; }
+.slip-logo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--crate); }
+.slip-logo-mark { width: 24px; height: 24px; flex: none; }
+.slip-logo-word { height: 20px; width: auto; }
+.empty--brand { justify-items: start; }
+.empty-mark { width: 32px; height: 32px; margin-bottom: 6px; }
+
+/* catalog form */
+.editor input::placeholder { color: #777c72; font-weight: 400; font-style: italic; }
+.field .field-error--under { color: var(--red-ink); font-size: 1rem; font-weight: 600; line-height: 1.3; }
+.field .field-error--under:empty { display: none; }
+
+/* full crate in the till */
+.crate[data-full] { background-color: var(--off-soft); color: var(--ink-2); cursor: default; }
+.crate[data-full] .crate-plus { background: var(--off-edge); }
+.crate[data-full] .crate-held { color: var(--ink); }
+.crate[data-full]:hover { transform: none; }
+
+/* pay bar gives way to the receipt's own button */
+.paybar { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out; }
+.paybar[data-away="true"] { transform: translateY(110%); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .paybar { transition: none; } }
+
+/* undo toast */
+.toast {
+  position: fixed;
+  z-index: 30;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.toast-action {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--paper);
+  background: transparent;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toast-action:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+@media (max-width: 61.99rem) { .toast[data-lifted="true"] { bottom: calc(100px + env(safe-area-inset-bottom)); } }
+@media (min-width: 62rem) { .toast { left: auto; right: 32px; bottom: 32px; min-width: 320px; } }
+
+/* history detail on a phone */
+.detail-back { order: 9; }
+.slip-brand:focus { outline: none; }
+.detail { scroll-margin-top: 16px; }
+@media (min-width: 62rem) { .detail-back { display: none; } }
+
+/* home art */
+.stage .till { position: relative; }
+.till-art { position: relative; overflow: hidden; aspect-ratio: 12 / 5; margin: 0 0 12px; mix-blend-mode: multiply; }
+.till-art img { position: absolute; top: 0; right: -2%; width: 155%; max-width: none; height: auto; margin-top: -28.6%; }
+@media (min-width: 62rem) and (max-width: 79.99rem) {
+  .till-art { aspect-ratio: 3 / 1; }
+  .till-art img { width: 120%; right: 0; margin-top: -21.5%; }
+}
+@media (min-width: 80rem) {
+  .till-art { position: absolute; top: -8px; right: 0; width: 58%; aspect-ratio: 16 / 9; margin: 0; overflow: visible; pointer-events: none; }
+  .till-art img { position: static; width: 100%; margin: 0; }
+  .stage .till > :not(.till-art) { position: relative; }
+}
+
+/* motion */
+@media (prefers-reduced-motion: no-preference) {
+  .till-art img { animation: art-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
+  .slip-line { animation: line-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .toast { animation: line-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@keyframes art-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes line-in { from { opacity: 0; transform: translateY(8px); } }

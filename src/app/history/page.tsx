@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Mark, Wordmark } from '@/components/logo';
 import { SearchIcon, TrashIcon } from '@/components/Icons';
 import { useAppStore } from '@/lib/store';
 import { buildWhatsappMessage, formatDateTime, isSameDay, rupiah } from '@/lib/receipt';
@@ -13,6 +14,30 @@ export default function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(transactions[0]?.id ?? null);
   const [message, setMessage] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const detailRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const motion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth') as ScrollBehavior;
+  const stacked = () => !matchMedia('(min-width: 62rem)').matches;
+
+  const openDetail = (id: string) => {
+    setSelectedId(id);
+    setConfirming(false);
+    setMessage('');
+    if (!stacked()) return;
+    window.requestAnimationFrame(() => {
+      const target = detailRef.current;
+      if (!target) return;
+      target.scrollIntoView({ block: 'start', behavior: motion() });
+      target.querySelector<HTMLElement>('#detail-title')?.focus({ preventScroll: true });
+    });
+  };
+
+  const backToList = () => {
+    const current = listRef.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    current?.scrollIntoView({ block: 'center', behavior: motion() });
+    current?.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     if (!selectedId && transactions[0]?.id) {
@@ -104,7 +129,7 @@ export default function HistoryPage() {
             />
           </label>
 
-          <div className="slip-list">
+          <div className="slip-list" ref={listRef}>
             {filtered.length === 0 ? (
               <div className="empty">
                 <strong>Tidak ada struk yang cocok</strong>
@@ -115,10 +140,7 @@ export default function HistoryPage() {
                 <button
                   key={ transaction.id }
                   type="button"
-                  onClick={() => {
-                    setSelectedId(transaction.id);
-                    setConfirming(false);
-                  }}
+                  onClick={() => openDetail(transaction.id)}
                   aria-pressed={selected?.id === transaction.id}
                   className="slip-item"
                 >
@@ -142,10 +164,14 @@ export default function HistoryPage() {
 
         <div className="split-side">
           {selected ? (
-            <div className="detail">
+            <div className="detail" ref={detailRef}>
               <article className="desk slip" aria-labelledby="detail-title">
+                <p className="slip-logo">
+                  <Mark className="slip-logo-mark" />
+                  <Wordmark className="slip-logo-word" title="Rak" />
+                </p>
                 <div className="slip-head">
-                  <h2 className="slip-brand" id="detail-title">
+                  <h2 className="slip-brand" id="detail-title" tabIndex={-1}>
                     {selected.customerName || 'Pelanggan umum'}
                   </h2>
                   <span className="slip-date">{formatDateTime(selected.date)}</span>
@@ -183,6 +209,9 @@ export default function HistoryPage() {
               </article>
 
               <div className="detail-actions">
+                <button type="button" className="btn detail-back" onClick={backToList}>
+                  Ke daftar struk
+                </button>
                 <button className="btn btn--primary" type="button" onClick={exportTransaction}>
                   Kirim ulang lewat WhatsApp
                 </button>
@@ -210,7 +239,8 @@ export default function HistoryPage() {
               ) : null}
             </div>
           ) : (
-            <div className="empty">
+            <div className="empty empty--brand">
+              <Mark className="empty-mark" />
               <strong>Belum ada struk dipilih</strong>
               <p>Struk yang dipilih muncul di sini, lengkap dengan barang dan totalnya.</p>
             </div>
