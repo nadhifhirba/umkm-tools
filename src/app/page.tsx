@@ -75,7 +75,7 @@ export default function ShelfPage() {
               </ul>
               <button
                 type="button"
-                className="btn btn--wide restock-go"
+                className="btn btn--sm restock-go"
                 onClick={() => {
                   setLowOnly(false);
                   setSelectedId(low[0].id);
@@ -115,7 +115,7 @@ export default function ShelfPage() {
         renderAfter={(item) => (item.id === selectedId && selected ? <StockPanel item={selected} onClose={() => setSelectedId(null)} /> : null)}
       />
 
-      <section className="section" aria-labelledby="struk-title">
+      <section className="section section--full" aria-labelledby="struk-title">
         <div className="section-head">
           <h2 id="struk-title" className="section-title">Struk terakhir</h2>
           <Link href="/history" className="section-link">

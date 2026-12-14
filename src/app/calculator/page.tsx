@@ -58,9 +58,9 @@ export default function CalculatorPage() {
   const subtotal = cart.reduce((sum, line) => sum + line.price * line.qty, 0);
   const discountError =
     discountType === 'percent' && discountNum > 100
-      ? `Diskon persen paling besar 100. Angka ${discountNum} belum dipakai, total masih tanpa diskon.`
+      ? `Diskon persen paling besar 100. Angka ${discountNum} belum dipakai, struk tersimpan tanpa diskon.`
       : discountType === 'fixed' && discountNum > subtotal && subtotal > 0
-        ? `Diskon ${rupiah(discountNum)} melebihi subtotal ${rupiah(subtotal)}. Belum dipakai, total masih tanpa diskon.`
+        ? `Diskon ${rupiah(discountNum)} melebihi subtotal ${rupiah(subtotal)}. Belum dipakai, struk tersimpan tanpa diskon.`
         : '';
 
   const calculation = useMemo(
@@ -69,7 +69,7 @@ export default function CalculatorPage() {
   );
 
   const [discountBad, setDiscountBad] = useState(false);
-  const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : discountError || '';
+  const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : '';
   const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
   const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
   const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
@@ -205,6 +205,7 @@ export default function CalculatorPage() {
 
           {saved ? (
             <div className="saved" role="status">
+              <span className="saved-stamp" aria-hidden="true">Lunas</span>
               <p>
                 <strong>Struk tersimpan.</strong> {saved.items.reduce((n, line) => n + line.qty, 0)} barang, {rupiah(saved.total)}. Stok rak sudah dikurangi.
               </p>
@@ -321,7 +322,7 @@ export default function CalculatorPage() {
       {cart.length > 0 ? (
         <div className="paybar" data-away={saveInView} inert={saveInView}>
           <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
-            <span>{totalQty}&nbsp;barang, lihat struk</span>
+            <span>{discountError ? 'Diskon belum dipakai, lihat struk' : <>{totalQty}&nbsp;barang, lihat struk</>}</span>
             <strong>{rupiah(calculation.total)}</strong>
           </a>
           <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
