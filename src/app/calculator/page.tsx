@@ -70,9 +70,15 @@ export default function CalculatorPage() {
   );
 
   const [discountBad, setDiscountBad] = useState(false);
-  const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : '';
   const paidNum = Number(paid || 0);
   const change = paidNum - calculation.total;
+  const short = cart.length > 0 && paid !== '' && change < 0;
+  const blocked =
+    cart.length === 0
+      ? 'Ketuk barang di rak untuk mulai mengisi struk.'
+      : short
+        ? `Uang masih kurang ${rupiah(-change)}. Struk bisa disimpan setelah uangnya cukup.`
+        : '';
   const notes = Array.from(
     new Set([
       Math.ceil(calculation.total / 5000) * 5000,
@@ -339,10 +345,15 @@ export default function CalculatorPage() {
                   <strong>{rupiah(Math.abs(change))}</strong>
                 </p>
               ) : null}
+              {short ? (
+                <p id="save-why" className="reason cash-why">
+                  Simpan struk bisa ditekan setelah uangnya cukup. Ketuk Uang pas atau ubah jumlahnya.
+                </p>
+              ) : null}
             </div>
           ) : null}
 
-          <button type="button" ref={saveRef} className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
+          <button type="button" ref={saveRef} className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)} aria-describedby={short ? 'save-why' : undefined}>
             Simpan struk
           </button>
         </div>
@@ -362,10 +373,10 @@ export default function CalculatorPage() {
       {cart.length > 0 ? (
         <div className="paybar" data-away={saveInView} inert={saveInView}>
           <a className="paybar-info" href="#struk" aria-label={`Lihat struk: ${totalQty} barang, ${rupiah(calculation.total)}`}>
-            <span>{discountError ? 'Diskon belum dipakai, lihat struk' : <>{totalQty}&nbsp;barang, lihat struk</>}</span>
+            <span>{short ? 'Uang masih kurang, lihat struk' : discountError ? 'Diskon belum dipakai, lihat struk' : <>{totalQty}&nbsp;barang, lihat struk</>}</span>
             <strong>{rupiah(calculation.total)}</strong>
           </a>
-          <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)}>
+          <button type="button" className="btn btn--primary" onClick={save} disabled={Boolean(blocked)} aria-describedby={short ? 'save-why' : undefined}>
             Simpan struk
           </button>
         </div>

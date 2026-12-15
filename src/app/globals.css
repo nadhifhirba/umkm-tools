@@ -509,6 +509,7 @@ input:not(:placeholder-shown) { color: var(--ink); font-weight: 600; }
 .crate:disabled { color: var(--ink-2); }
 .crate[data-selected="true"] { outline: 4px solid var(--ink); outline-offset: 3px; }
 .crate-flag { position: absolute; top: 0; right: 0; z-index: 1; padding: 2px 8px; background: var(--ink); color: var(--paper); font-family: var(--font-display); font-weight: 800; font-size: 1.125rem; }
+.crate[data-state="out"] .crate-flag { background: var(--red-ink); }
 .crate-name {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -758,3 +759,5 @@ body {
 .cash-change { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; padding: 10px 12px; background: var(--crate); color: var(--paper); }
 .cash-change strong { font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .cash-change[data-short="true"] { background: var(--red-ink); }
+.cash-why { margin-top: 8px; }
+@media (max-width: 61.99rem) { .slip-save { display: none; } }
