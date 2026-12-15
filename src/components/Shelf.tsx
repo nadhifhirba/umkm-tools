@@ -79,18 +79,19 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
 type ShelfProps = {
   items: CatalogItem[];
   lowOnly?: boolean;
+  keepId?: string | null;
   addLink?: boolean;
   hideEmpty?: boolean;
   renderItem: (item: CatalogItem) => React.ReactNode;
   renderAfter?: (item: CatalogItem) => React.ReactNode;
 };
 
-export function Shelf({ items, lowOnly = false, addLink = false, hideEmpty = false, renderItem, renderAfter }: ShelfProps) {
+export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, hideEmpty = false, renderItem, renderAfter }: ShelfProps) {
   return (
     <div className="rak-list">
       {racks.map((category, index) => {
         const all = items.filter((item) => item.category === category);
-        const shown = lowOnly ? all.filter((item) => item.stock <= item.min) : all;
+        const shown = lowOnly ? all.filter((item) => item.stock <= item.min || item.id === keepId) : all;
         if ((lowOnly || hideEmpty) && shown.length === 0) return null;
         return (
           <section className="rak" key={category} aria-label={`Rak ${index + 1}, ${category}`}>

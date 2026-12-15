@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 import { useAppStore } from '@/lib/store';
@@ -11,10 +11,20 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
   const setStock = useAppStore((s) => s.setStock);
   const state = stockState(item.stock, item.min);
   const box = useRef<HTMLElement>(null);
+  const [draft, setDraft] = useState(String(item.stock));
+  const [typing, setTyping] = useState(false);
+  const [lastIn, setLastIn] = useState<number | null>(null);
 
   useEffect(() => {
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setLastIn(null);
   }, [item.id]);
+
+  useEffect(() => {
+    if (!typing) setDraft(String(item.stock));
+  }, [item.stock, typing]);
+
+  const put = (next: number) => setStock(item.id, Math.min(99999, Math.max(0, next)));
 
   return (
     <section ref={box} className="panel panel--inline" aria-label={`Stok ${item.name}`} data-state={state}>
@@ -28,31 +38,83 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
         </button>
       </div>
 
+      <p className="count-label" id={`count-${item.id}`}>
+        Stok sekarang
+      </p>
       <div className="count-row">
-        <button type="button" className="step" aria-label="Kurangi stok 1" onClick={() => setStock(item.id, item.stock - 1)} disabled={item.stock === 0}>
+        <button type="button" className="step" aria-label="Kurangi stok 1" onClick={() => put(item.stock - 1)} disabled={item.stock === 0}>
           &minus;
         </button>
-        <p className="count-fig" aria-live="polite">
-          <span className="count-num">{item.stock}</span>
+        <label className="count-fig">
+          <input
+            className="count-num"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-labelledby={`count-${item.id}`}
+            value={draft}
+            onFocus={(e) => {
+              setTyping(true);
+              e.currentTarget.select();
+            }}
+            onChange={(e) => {
+              const digits = e.target.value.replace(/[^\d]/g, '').slice(0, 5);
+              setDraft(digits);
+              if (digits) put(Number(digits));
+            }}
+            onBlur={() => {
+              setTyping(false);
+              setDraft(String(item.stock));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
           <span className="count-unit">{item.unit}</span>
-        </p>
-        <button type="button" className="step" aria-label="Tambah stok 1" onClick={() => setStock(item.id, item.stock + 1)} disabled={item.stock >= 99999}>
+        </label>
+        <button type="button" className="step" aria-label="Tambah stok 1" onClick={() => put(item.stock + 1)} disabled={item.stock >= 99999}>
           +
         </button>
       </div>
 
-      <p className="panel-note" data-state={state}>
-        {state === 'ok' ? `Aman. Ditandai tipis kalau tinggal ${item.min} ${item.unit} atau kurang.` : state === 'low' ? `Stok tipis: tinggal ${item.stock}, batasnya ${item.min} ${item.unit}. Waktunya kulakan.` : 'Habis. Tidak bisa dijual sampai stok masuk.'}
+      <p className="panel-note" data-state={state} aria-live="polite">
+        {state === 'ok' ? `Aman. Tipis kalau tinggal ${item.min} ${item.unit}.` : state === 'low' ? `Tipis. Batasnya ${item.min} ${item.unit}.` : 'Habis. Belum bisa dijual.'}
       </p>
 
-      <div className="quick" role="group" aria-label="Barang masuk">
-        <span className="quick-label">Barang masuk</span>
+      <p className="quick-label" id={`in-${item.id}`}>
+        Barang masuk
+      </p>
+      <div className="quick" role="group" aria-labelledby={`in-${item.id}`}>
         {quick.map((n) => (
-          <button key={n} type="button" className="btn btn--sm" onClick={() => setStock(item.id, item.stock + n)}>
+          <button
+            key={n}
+            type="button"
+            className="btn quick-btn"
+            onClick={() => {
+              put(item.stock + n);
+              setLastIn(n);
+            }}
+          >
             +{n}
           </button>
         ))}
       </div>
+      {lastIn ? (
+        <p className="quick-done" role="status">
+          <span>
+            Masuk {lastIn} {item.unit}.
+          </span>
+          <button
+            type="button"
+            className="search-clear"
+            onClick={() => {
+              put(item.stock - lastIn);
+              setLastIn(null);
+            }}
+          >
+            Batalkan
+          </button>
+        </p>
+      ) : null}
 
       <Link href="/items" className="section-link">
         Ubah harga atau batas di Katalog

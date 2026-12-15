@@ -34,6 +34,7 @@ export default function CalculatorPage() {
   const [query, setQuery] = useState('');
   const [undo, setUndo] = useState<{ line: CartItem; index: number } | null>(null);
   const [saveInView, setSaveInView] = useState(false);
+  const [paid, setPaid] = useState('');
   const saveRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -70,6 +71,18 @@ export default function CalculatorPage() {
 
   const [discountBad, setDiscountBad] = useState(false);
   const blocked = cart.length === 0 ? 'Ketuk barang di rak untuk mulai mengisi struk.' : '';
+  const paidNum = Number(paid || 0);
+  const change = paidNum - calculation.total;
+  const notes = Array.from(
+    new Set([
+      Math.ceil(calculation.total / 5000) * 5000,
+      Math.ceil(calculation.total / 10000) * 10000,
+      Math.ceil(calculation.total / 50000) * 50000,
+      Math.ceil(calculation.total / 100000) * 100000,
+    ]),
+  )
+    .filter((n) => n > calculation.total)
+    .slice(0, 3);
   const totalQty = cart.reduce((sum, line) => sum + line.qty, 0);
   const inCart = (name: string) => cart.find((line) => line.name === name)?.qty ?? 0;
   const stockOf = (name: string) => items.find((item) => item.name === name)?.stock ?? 0;
@@ -137,6 +150,7 @@ export default function CalculatorPage() {
     setNote('');
     setDiscountValue('0');
     setDiscountType('percent');
+    setPaid('');
   };
 
   const sendWhatsapp = () => {
@@ -301,6 +315,32 @@ export default function CalculatorPage() {
               <dd>{rupiah(calculation.total)}</dd>
             </div>
           </dl>
+
+          {cart.length > 0 ? (
+            <div className="cash" role="group" aria-labelledby="cash-title">
+              <p className="cash-title" id="cash-title">Uang dari pembeli</p>
+              <div className="cash-quick">
+                <button type="button" className="btn" aria-pressed={paidNum === calculation.total} onClick={() => setPaid(String(calculation.total))}>
+                  Uang pas
+                </button>
+                {notes.map((n) => (
+                  <button key={n} type="button" className="btn" aria-pressed={paidNum === n} onClick={() => setPaid(String(n))}>
+                    {compactRupiah(n)}
+                  </button>
+                ))}
+              </div>
+              <label className="field cash-field">
+                <span>Jumlah lain</span>
+                <input name="uang-diterima" inputMode="numeric" autoComplete="off" type="text" value={paid} placeholder="0" onChange={(e) => setPaid(digitsOnly(e.target.value).slice(0, 9))} />
+              </label>
+              {paid ? (
+                <p className="cash-change" data-short={change < 0} aria-live="polite">
+                  <span>{change < 0 ? 'Masih kurang' : 'Kembalian'}</span>
+                  <strong>{rupiah(Math.abs(change))}</strong>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           <button type="button" ref={saveRef} className="btn btn--primary btn--wide slip-save" onClick={save} disabled={Boolean(blocked)}>
             Simpan struk

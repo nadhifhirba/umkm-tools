@@ -11,6 +11,7 @@ export default function ShelfPage() {
   const transactions = useAppStore((s) => s.transactions);
   const items = useAppStore((s) => s.items);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [openLow, setOpenLow] = useState<string | null>(null);
   const [lowOnly, setLowOnly] = useState(false);
   const [today, setToday] = useState('\u00a0');
 
@@ -21,6 +22,7 @@ export default function ShelfPage() {
   const todayTx = transactions.filter((tx) => isSameDay(tx.date));
   const todayRevenue = todayTx.reduce((sum, tx) => sum + tx.total, 0);
   const low = items.filter((item) => item.stock <= item.min);
+  const lowList = items.filter((item) => item.stock <= item.min || item.id === openLow);
   const selected = items.find((item) => item.id === selectedId) ?? null;
 
   return (
@@ -28,18 +30,6 @@ export default function ShelfPage() {
       <h1 className="sr-only">Rak toko</h1>
       <section className="stage-top" aria-label="Pendapatan hari ini">
         <div className="till">
-          <div className="till-art">
-            <img
-              src="/hero-1600.webp"
-              srcSet="/hero-800.webp 800w, /hero-1600.webp 1600w"
-              sizes="(min-width: 80rem) 440px, (min-width: 62rem) 650px, 160vw"
-              width={1600}
-              height={900}
-              loading="eager"
-              decoding="async"
-              alt="Tiga krat hijau di atas rak kayu: botol, kaleng, dan satu toples besar."
-            />
-          </div>
           <p className="till-label">Penjualan hari ini, {today}</p>
           <p className="till-figure rise">{rupiah(todayRevenue)}</p>
           <p className="till-meta">{todayTx.length}&nbsp;struk, {todayTx.reduce((n, tx) => n + tx.items.reduce((m, l) => m + l.qty, 0), 0)}&nbsp;barang terjual</p>
@@ -51,39 +41,31 @@ export default function ShelfPage() {
         <aside className="stage-side">
           <section className="restock" aria-labelledby="kulakan-title">
             <h2 id="kulakan-title">Perlu kulakan</h2>
-            {low.length === 0 ? (
+            {lowList.length === 0 ? (
               <p className="empty-line">Semua rak masih aman.</p>
             ) : (
-              <>
               <ul>
-                {low.map((item) => (
+                {lowList.map((item) => (
                   <li key={item.id}>
                     <button
                       type="button"
                       className="restock-row"
-                      aria-pressed={item.id === selectedId}
+                      aria-expanded={item.id === openLow}
                       onClick={() => {
-                        setLowOnly(false);
-                        setSelectedId(item.id);
+                        setSelectedId(null);
+                        setOpenLow(item.id === openLow ? null : item.id);
                       }}
                     >
-                      <span>{item.name}</span>
-                      <span className="restock-left">{item.stock === 0 ? 'Habis' : <>Sisa&nbsp;{item.stock}&nbsp;{item.unit}</>}</span>
+                      <span className="restock-left" data-state={item.stock === 0 ? 'out' : item.stock <= item.min ? 'low' : 'ok'}>
+                        {item.stock === 0 ? 'Habis' : <>{item.stock}&nbsp;<small>{item.unit}</small></>}
+                      </span>
+                      <span className="restock-name">{item.name}</span>
+                      <span className="restock-act">{item.id === openLow ? 'Tutup' : 'Isi stok'}</span>
                     </button>
+                    {item.id === openLow ? <StockPanel item={item} onClose={() => setOpenLow(null)} /> : null}
                   </li>
                 ))}
               </ul>
-              <button
-                type="button"
-                className="btn btn--sm restock-go"
-                onClick={() => {
-                  setLowOnly(false);
-                  setSelectedId(low[0].id);
-                }}
-              >
-                Catat kulakan
-              </button>
-              </>
             )}
           </section>
         </aside>
@@ -98,18 +80,20 @@ export default function ShelfPage() {
         </button>
       </div>
 
-      <p className="legend">Stok tipis = sisa sudah di batas yang diatur tiap barang (ubah di Katalog). Batang di sisi kiri tiap kotak menunjukkan seberapa penuh stoknya.</p>
-
       <Shelf
         items={items}
         lowOnly={lowOnly}
+        keepId={selectedId}
         addLink
         renderItem={(item) => (
           <Crate
             key={item.id}
             item={item}
             selected={item.id === selectedId}
-            onPick={(picked) => setSelectedId(picked.id === selectedId ? null : picked.id)}
+            onPick={(picked) => {
+              setOpenLow(null);
+              setSelectedId(picked.id === selectedId ? null : picked.id);
+            }}
           />
         )}
         renderAfter={(item) => (item.id === selectedId && selected ? <StockPanel item={selected} onClose={() => setSelectedId(null)} /> : null)}
