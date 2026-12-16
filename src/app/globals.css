@@ -437,6 +437,11 @@ h1.page-title { font-size: clamp(2.5rem, 5vw, 3.5rem); line-height: 1; margin-bo
 .stage .till-meta { font-size: var(--t-mid); margin: 0 0 20px; }
 .till-go { min-width: 220px; }
 .stage-side .panel, .stage-side .restock { max-width: 560px; }
+.restock .panel--inline .count-row, .restock .panel--inline .quick { max-width: none; }
+.restock-done { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--ink-2); font-weight: 600; }
+@media (min-width: 62rem) {
+  .stage-side[data-open] { position: relative; height: var(--side-h, auto); z-index: 4; }
+}
 
 .till-figure, .crate-num, .count-num, .tag, .ledger-total, .slip-line-total, .slip-sums dd, .slip-item-total, .stepper-qty, .paybar-info strong, .restock-left, .item-stock { font-variant-numeric: tabular-nums; }
 .field-error { color: var(--red-ink); font-size: 1rem; font-weight: 600; min-height: 0; }

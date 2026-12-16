@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { Crate, Shelf } from '@/components/Shelf';
 import { StockPanel } from '@/components/StockPanel';
@@ -12,6 +12,11 @@ export default function ShelfPage() {
   const items = useAppStore((s) => s.items);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openLow, setOpenLow] = useState<string | null>(null);
+  const [openFrom, setOpenFrom] = useState(0);
+  const [cleared, setCleared] = useState<{ id: string; name: string; stock: number; unit: string; before: number } | null>(null);
+  const [sideHeight, setSideHeight] = useState<number | null>(null);
+  const side = useRef<HTMLElement>(null);
+  const setStock = useAppStore((s) => s.setStock);
   const [lowOnly, setLowOnly] = useState(false);
   const [today, setToday] = useState('\u00a0');
 
@@ -22,7 +27,27 @@ export default function ShelfPage() {
   const todayTx = transactions.filter((tx) => isSameDay(tx.date));
   const todayRevenue = todayTx.reduce((sum, tx) => sum + tx.total, 0);
   const low = items.filter((item) => item.stock <= item.min);
-  const lowList = items.filter((item) => item.stock <= item.min || item.id === openLow);
+  const lowList = low;
+  const openItem = items.find((item) => item.id === openLow) ?? null;
+
+  useEffect(() => {
+    if (openItem && openItem.stock > openItem.min) {
+      setCleared({ id: openItem.id, name: openItem.name, stock: openItem.stock, unit: openItem.unit, before: openFrom });
+      setOpenLow(null);
+    }
+  }, [openItem, openFrom]);
+
+  const toggleLow = (id: string, stock: number) => {
+    setSelectedId(null);
+    setCleared(null);
+    if (id === openLow) {
+      setOpenLow(null);
+      return;
+    }
+    if (!openLow) setSideHeight(side.current?.offsetHeight ?? null);
+    setOpenFrom(stock);
+    setOpenLow(id);
+  };
   const selected = items.find((item) => item.id === selectedId) ?? null;
 
   return (
@@ -38,9 +63,26 @@ export default function ShelfPage() {
           </Link>
         </div>
 
-        <aside className="stage-side">
+        <aside ref={side} className="stage-side" data-open={openLow ? 'true' : undefined} style={openLow && sideHeight ? ({ '--side-h': `${sideHeight}px` } as CSSProperties) : undefined}>
           <section className="restock" aria-labelledby="kulakan-title">
             <h2 id="kulakan-title">Perlu kulakan</h2>
+            {cleared ? (
+              <p className="restock-done" role="status">
+                <span>
+                  {cleared.name} sudah aman, stok {cleared.stock}&nbsp;{cleared.unit}.
+                </span>
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() => {
+                    setStock(cleared.id, cleared.before);
+                    setCleared(null);
+                  }}
+                >
+                  Batalkan
+                </button>
+              </p>
+            ) : null}
             {lowList.length === 0 ? (
               <p className="empty-line">Semua rak masih aman.</p>
             ) : (
@@ -51,16 +93,13 @@ export default function ShelfPage() {
                       type="button"
                       className="restock-row"
                       aria-expanded={item.id === openLow}
-                      onClick={() => {
-                        setSelectedId(null);
-                        setOpenLow(item.id === openLow ? null : item.id);
-                      }}
+                      onClick={() => toggleLow(item.id, item.stock)}
                     >
                       <span className="restock-left" data-state={item.stock === 0 ? 'out' : item.stock <= item.min ? 'low' : 'ok'}>
                         {item.stock === 0 ? 'Habis' : <>{item.stock}&nbsp;<small>{item.unit}</small></>}
                       </span>
                       <span className="restock-name">{item.name}</span>
-                      <span className="restock-act">{item.id === openLow ? 'Tutup' : 'Isi stok'}</span>
+                      {item.id === openLow ? null : <span className="restock-act">Isi stok</span>}
                     </button>
                     {item.id === openLow ? <StockPanel item={item} onClose={() => setOpenLow(null)} /> : null}
                   </li>
@@ -92,6 +131,7 @@ export default function ShelfPage() {
             selected={item.id === selectedId}
             onPick={(picked) => {
               setOpenLow(null);
+              setCleared(null);
               setSelectedId(picked.id === selectedId ? null : picked.id);
             }}
           />
