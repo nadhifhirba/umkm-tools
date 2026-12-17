@@ -8,6 +8,24 @@ export type CatalogItem = {
   unit: string;
 };
 
+const packs: Record<string, number[]> = {
+  karung: [1, 2, 5],
+  kg: [1, 5, 10],
+  botol: [6, 12, 24],
+  kaleng: [6, 12, 24],
+  kotak: [3, 6, 12],
+  bungkus: [5, 10, 20],
+  gulung: [4, 8, 12],
+  buah: [10, 20, 50],
+};
+
+export const restockSteps = (item: Pick<CatalogItem, 'unit' | 'min'>) => {
+  const base = packs[item.unit.trim().toLowerCase()];
+  if (base) return item.min >= 12 ? base.map((n) => n * 2) : base;
+  const min = Math.max(1, item.min);
+  return [...new Set([Math.max(1, Math.round(min / 2)), min, min * 2])];
+};
+
 export const racks = ['Sembako', 'Minuman', 'Mie & Bumbu', 'Rumah Tangga'] as const;
 
 export type StockState = 'ok' | 'low' | 'out';

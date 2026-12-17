@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { racks, rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 import { PlusIcon } from '@/components/Icons';
@@ -82,17 +82,42 @@ type ShelfProps = {
   keepId?: string | null;
   addLink?: boolean;
   hideEmpty?: boolean;
+  openId?: string | null;
   renderItem: (item: CatalogItem) => React.ReactNode;
-  renderAfter?: (item: CatalogItem) => React.ReactNode;
+  renderPanel?: (item: CatalogItem) => React.ReactNode;
 };
 
-export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, hideEmpty = false, renderItem, renderAfter }: ShelfProps) {
+const useColumns = () => {
+  const list = useRef<HTMLDivElement>(null);
+  const [cols, setCols] = useState(1);
+  useEffect(() => {
+    const node = list.current;
+    if (!node) return;
+    const measure = () => {
+      const row = node.querySelector<HTMLElement>('.rak-row');
+      if (!row) return;
+      const count = getComputedStyle(row).gridTemplateColumns.split(' ').filter(Boolean).length;
+      setCols(Math.max(1, count));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, []);
+  return [list, cols] as const;
+};
+
+export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, hideEmpty = false, openId = null, renderItem, renderPanel }: ShelfProps) {
+  const [list, cols] = useColumns();
   return (
-    <div className="rak-list">
+    <div className="rak-list" ref={list}>
       {racks.map((category, index) => {
         const all = items.filter((item) => item.category === category);
         const shown = lowOnly ? all.filter((item) => item.stock <= item.min || item.id === keepId) : all;
         if ((lowOnly || hideEmpty) && shown.length === 0) return null;
+        const openAt = openId ? shown.findIndex((item) => item.id === openId) : -1;
+        const panelAfter = openAt < 0 ? -1 : Math.min(shown.length - 1, Math.floor(openAt / cols) * cols + cols - 1);
+        const open = openAt < 0 ? null : shown[openAt];
         return (
           <section className="rak" key={category} aria-label={`Rak ${index + 1}, ${category}`}>
             <div className="rak-head">
@@ -113,10 +138,10 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
                 <p className="rak-empty">Rak kosong. Isi dari Katalog.</p>
               ) : (
                 <div className="rak-row">
-                  {shown.map((item) => (
+                  {shown.map((item, at) => (
                     <Fragment key={item.id}>
                       {renderItem(item)}
-                      {renderAfter ? renderAfter(item) : null}
+                      {at === panelAfter && open && renderPanel ? renderPanel(open) : null}
                     </Fragment>
                   ))}
                 </div>

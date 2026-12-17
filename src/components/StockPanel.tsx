@@ -2,10 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { rupiah, stockState, type CatalogItem } from '@/lib/receipt';
+import { restockSteps, rupiah, stockState, type CatalogItem } from '@/lib/receipt';
 import { useAppStore } from '@/lib/store';
-
-const quick = [6, 12, 24];
 
 export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () => void }) {
   const setStock = useAppStore((s) => s.setStock);
@@ -84,7 +82,7 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
         Barang masuk
       </p>
       <div className="quick" role="group" aria-labelledby={`in-${item.id}`}>
-        {quick.map((n) => (
+        {restockSteps(item).map((n) => (
           <button
             key={n}
             type="button"
@@ -95,6 +93,7 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
             }}
           >
             +{n}
+            <span className="sr-only"> {item.unit}</span>
           </button>
         ))}
       </div>
@@ -116,7 +115,7 @@ export function StockPanel({ item, onClose }: { item: CatalogItem; onClose: () =
         </p>
       ) : null}
 
-      <Link href="/items" className="section-link">
+      <Link href="/items" className="section-link panel-link">
         Ubah harga atau batas di Katalog
       </Link>
     </section>

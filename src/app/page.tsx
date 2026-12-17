@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Crate, Shelf } from '@/components/Shelf';
 import { StockPanel } from '@/components/StockPanel';
@@ -14,8 +14,6 @@ export default function ShelfPage() {
   const [openLow, setOpenLow] = useState<string | null>(null);
   const [openFrom, setOpenFrom] = useState(0);
   const [cleared, setCleared] = useState<{ id: string; name: string; stock: number; unit: string; before: number } | null>(null);
-  const [sideHeight, setSideHeight] = useState<number | null>(null);
-  const side = useRef<HTMLElement>(null);
   const setStock = useAppStore((s) => s.setStock);
   const [lowOnly, setLowOnly] = useState(false);
   const [today, setToday] = useState('\u00a0');
@@ -44,7 +42,6 @@ export default function ShelfPage() {
       setOpenLow(null);
       return;
     }
-    if (!openLow) setSideHeight(side.current?.offsetHeight ?? null);
     setOpenFrom(stock);
     setOpenLow(id);
   };
@@ -63,7 +60,7 @@ export default function ShelfPage() {
           </Link>
         </div>
 
-        <aside ref={side} className="stage-side" data-open={openLow ? 'true' : undefined} style={openLow && sideHeight ? ({ '--side-h': `${sideHeight}px` } as CSSProperties) : undefined}>
+        <aside className="stage-side">
           <section className="restock" aria-labelledby="kulakan-title">
             <h2 id="kulakan-title">Perlu kulakan</h2>
             {cleared ? (
@@ -136,7 +133,8 @@ export default function ShelfPage() {
             }}
           />
         )}
-        renderAfter={(item) => (item.id === selectedId && selected ? <StockPanel item={selected} onClose={() => setSelectedId(null)} /> : null)}
+        openId={selected ? selected.id : null}
+        renderPanel={(item) => <StockPanel item={item} onClose={() => setSelectedId(null)} />}
       />
 
       <section className="section section--full" aria-labelledby="struk-title">
