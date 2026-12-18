@@ -203,7 +203,6 @@ export default function ItemsPage() {
                   <span className="rak-no">Rak {group.rack}</span>
                   <span>{group.category}</span>
                 </h3>
-                <span className="rak-count">{group.items.length}&nbsp;barang</span>
               </div>
               <div className="rows">
                 {group.items.map((item) => {

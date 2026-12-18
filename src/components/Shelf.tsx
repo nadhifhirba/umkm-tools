@@ -42,7 +42,6 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
       onClick={() => (sell && full ? undefined : onPick(item))}
       aria-label={label}
     >
-      {state !== 'ok' ? <span className="crate-flag">{state === 'out' ? 'Habis' : 'Tipis'}</span> : null}
       {sell ? (
         <span className="crate-plus" aria-hidden="true">
           {inReceipt > 0 ? <span className="crate-qty">{inReceipt}</span> : <PlusIcon size={18} />}
@@ -57,7 +56,7 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
               <span className="crate-held">Semua sudah di struk</span>
             ) : (
               <>
-                Sisa {left} {item.unit}
+                {state === 'out' ? <span className="crate-warn">Habis</span> : <span>Sisa {left} {item.unit}{state === 'low' ? <span className="crate-warn">, tipis</span> : null}</span>}
                 {inReceipt > 0 ? <span className="crate-held">di struk {inReceipt}</span> : null}
               </>
             )}
@@ -67,7 +66,10 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
         <>
           <span className="crate-count">
             <span className="crate-num">{left}</span>
-            <span className="crate-unit">{item.unit}</span>
+            <span className="crate-unit">
+              {item.unit}
+              {state === 'out' ? <span className="crate-warn">, habis</span> : state === 'low' ? <span className="crate-warn">, tipis</span> : null}
+            </span>
           </span>
           <span className="crate-sell">Jual {rupiah(item.price)}</span>
         </>
@@ -125,11 +127,10 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
                 <span className="rak-no">Rak {index + 1}</span>
                 <span className="rak-cat">{category}</span>
               </h3>
-              <span className="rak-count">{all.length}&nbsp;barang</span>
               {addLink ? (
-                <Link href="/items" className="rak-add">
+                <Link href="/items" className="rak-add" aria-label={`Tambah barang ke Rak ${index + 1}`}>
                   <PlusIcon size={16} />
-                  Tambah barang
+                  Tambah<span className="rak-add-more">&nbsp;barang</span>
                 </Link>
               ) : null}
             </div>
