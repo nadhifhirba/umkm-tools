@@ -7,6 +7,11 @@ import { StockPanel } from '@/components/StockPanel';
 import { useAppStore } from '@/lib/store';
 import { formatDateTime, formatLongDay, isSameDay, rupiah } from '@/lib/receipt';
 
+const firstItems = (lines: { name: string }[]) => {
+  const names = lines.slice(0, 2).map((line) => line.name.split(' ')[0]);
+  return lines.length > 2 ? `${names.join(', ')}…` : names.join(', ');
+};
+
 export default function ShelfPage() {
   const transactions = useAppStore((s) => s.transactions);
   const items = useAppStore((s) => s.items);
@@ -98,7 +103,7 @@ export default function ShelfPage() {
                       <span className="restock-name">{item.name}</span>
                       {item.id === openLow ? null : <span className="restock-act">Isi stok</span>}
                     </button>
-                    {item.id === openLow ? <StockPanel item={item} onClose={() => setOpenLow(null)} /> : null}
+                    {item.id === openLow ? <StockPanel item={item} refill onClose={() => setOpenLow(null)} /> : null}
                   </li>
                 ))}
               </ul>
@@ -153,7 +158,10 @@ export default function ShelfPage() {
                 <div className="ledger-what">
                   <span className="ledger-title">{tx.customerName || 'Pelanggan umum'}</span>
                   <span className="ledger-sub">
-                    {tx.items.reduce((n, line) => n + line.qty, 0)}&nbsp;barang, {formatDateTime(tx.date)}
+                    {tx.items.reduce((n, line) => n + line.qty, 0)}&nbsp;barang: {firstItems(tx.items)}
+                  </span>
+                  <span className="ledger-sub">
+                    {formatDateTime(tx.date)}
                   </span>
                 </div>
                 <span className="ledger-total">{rupiah(tx.total)}</span>

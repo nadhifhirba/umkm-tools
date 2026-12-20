@@ -15,10 +15,14 @@ type CrateProps = {
   onPick: (item: CatalogItem) => void;
 };
 
+const GAUGE_SPAN = 3;
+
 const fillOf = (left: number, min: number) => {
-  const full = Math.max(min * 4, 12);
-  return Math.min(1, Math.max(left / full, left > 0 ? 0.1 : 0));
+  const full = Math.max(1, min) * GAUGE_SPAN;
+  return Math.min(1, Math.max(left / full, left > 0 ? 0.04 : 0));
 };
+
+const minAt = (min: number) => (min > 0 ? 1 / GAUGE_SPAN : 0);
 
 const tieName = (name: string) => name.replace(/ (\S{1,5})$/, '\u00a0$1');
 
@@ -36,7 +40,7 @@ export function Crate({ item, left = item.stock, inReceipt = 0, mode = 'stock', 
       data-mode={mode}
       data-selected={selected}
       data-full={sell && full ? true : undefined}
-      style={{ '--fill': fillOf(left, item.min) } as React.CSSProperties}
+      style={{ '--fill': fillOf(left, item.min), '--min-at': minAt(item.min) } as React.CSSProperties}
       disabled={sell && state === 'out'}
       aria-disabled={sell && full ? true : undefined}
       onClick={() => (sell && full ? undefined : onPick(item))}
@@ -130,7 +134,9 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
               {addLink ? (
                 <Link href="/items" className="rak-add" aria-label={`Tambah barang ke Rak ${index + 1}`}>
                   <PlusIcon size={16} />
-                  Tambah<span className="rak-add-more">&nbsp;barang</span>
+                  <span>
+                    Tambah<span className="rak-add-more"> barang</span>
+                  </span>
                 </Link>
               ) : null}
             </div>

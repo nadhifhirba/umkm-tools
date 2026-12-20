@@ -250,6 +250,9 @@ h2 { font-family: var(--font-display); font-size: 1.75rem; font-weight: 800; lin
 .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; max-width: 360px; }
 .quick-btn { min-height: 56px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; background: var(--field); }
 .quick-done { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 600; margin-bottom: 6px; }
+.refill { display: grid; gap: 10px; margin: 14px 0 6px; }
+.refill .count-row { margin: 0; }
+.refill-go { width: 100%; min-height: 56px; font-size: 1.125rem; }
 
 .section { margin-top: 40px; max-width: 760px; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
@@ -504,6 +507,17 @@ input:not(:placeholder-shown) { color: var(--ink); font-weight: 600; }
   transition: transform 140ms;
 }
 .crate[data-state="low"] { background-image: linear-gradient(to top, var(--gauge-low) calc(var(--fill, 1) * 100%), var(--off-soft) 0), linear-gradient(var(--ink), var(--ink)); }
+.crate::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--min-at, 0) * 100% - 1.5px);
+  width: 20px;
+  height: 3px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.crate[data-mode="sell"]::before { display: none; }
 .crate[data-state="out"] { background-color: var(--off-soft); border-style: dashed; }
 .crate:hover:not(:disabled) { transform: translateY(-2px); }
 .crate:active:not(:disabled) { transform: translateY(1px); }
