@@ -8,7 +8,10 @@ import { useAppStore } from '@/lib/store';
 import { formatDateTime, formatLongDay, isSameDay, rupiah } from '@/lib/receipt';
 
 const firstItems = (lines: { name: string }[]) => {
-  const names = lines.slice(0, 2).map((line) => line.name.split(' ')[0]);
+  const names = lines.slice(0, 2).map((line) => {
+    const words = line.name.split(' ');
+    return words[0].length <= 3 && words[1] ? `${words[0]} ${words[1]}` : words[0];
+  });
   return lines.length > 2 ? `${names.join(', ')}…` : names.join(', ');
 };
 
