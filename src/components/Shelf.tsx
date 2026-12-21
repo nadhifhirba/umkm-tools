@@ -87,6 +87,7 @@ type ShelfProps = {
   lowOnly?: boolean;
   keepId?: string | null;
   addLink?: boolean;
+  gaugeKey?: boolean;
   hideEmpty?: boolean;
   openId?: string | null;
   renderItem: (item: CatalogItem) => React.ReactNode;
@@ -113,7 +114,7 @@ const useColumns = () => {
   return [list, cols] as const;
 };
 
-export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, hideEmpty = false, openId = null, renderItem, renderPanel }: ShelfProps) {
+export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, gaugeKey = false, hideEmpty = false, openId = null, renderItem, renderPanel }: ShelfProps) {
   const [list, cols] = useColumns();
   return (
     <div className="rak-list" ref={list}>
@@ -140,6 +141,12 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
                 </Link>
               ) : null}
             </div>
+            {gaugeKey && index === 0 ? (
+              <p className="rak-key">
+                <span className="rak-key-tick" aria-hidden="true" />
+                garis = batas kulakan
+              </p>
+            ) : null}
             <div className="rak-strip">
               {shown.length === 0 ? (
                 <p className="rak-empty">Rak kosong. Isi dari Katalog.</p>

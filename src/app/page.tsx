@@ -101,7 +101,7 @@ export default function ShelfPage() {
                       onClick={() => toggleLow(item.id, item.stock)}
                     >
                       <span className="restock-left" data-state={item.stock === 0 ? 'out' : item.stock <= item.min ? 'low' : 'ok'}>
-                        {item.stock === 0 ? 'Habis' : <>{item.stock}&nbsp;<small>{item.unit}</small></>}
+                        {item.stock === 0 ? 'Habis' : <><small className="restock-sisa">Sisa</small>{item.stock}&nbsp;<small>{item.unit}</small></>}
                       </span>
                       <span className="restock-name">{item.name}</span>
                       {item.id === openLow ? null : <span className="restock-act">Isi stok</span>}
@@ -129,6 +129,7 @@ export default function ShelfPage() {
         lowOnly={lowOnly}
         keepId={selectedId}
         addLink
+        gaugeKey
         renderItem={(item) => (
           <Crate
             key={item.id}
