@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description:
     'Rak untuk toko kelontong: jumlah stok tertera di tiap kotak, barang yang menipis bertanda merah, ketuk barang untuk menjual atau menambah stok.',
   appleWebApp: { capable: true, title: 'Rak', statusBarStyle: 'default' },
-  icons: { apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }], apple: '/icons/apple-touch-icon.png' },
 };
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#1e5631', viewportFit: 'cover' };
