@@ -293,7 +293,7 @@ export default function ItemsPage() {
             </label>
             <label className="field">
               <span>Satuan</span>
-              <input name="satuan" autoComplete="off" type="text" value={form.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="mis. bungkus" />
+              <input name="satuan" autoComplete="off" type="text" value={form.unit} onChange={(e) => set({ unit: e.target.value })} placeholder="mis. pak" />
             </label>
             <label className="field" data-invalid={Boolean(shown('min'))}>
               <span>Tipis di</span>
