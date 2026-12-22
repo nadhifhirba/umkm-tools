@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppStore } from '@/lib/store';
 import { dotted, racks, rupiah, stockState } from '@/lib/receipt';
 
@@ -131,6 +131,11 @@ export default function ItemsPage() {
     setMessage('');
     openEditor();
   };
+
+  useEffect(() => {
+    const rack = Number(new URLSearchParams(window.location.search).get('rak'));
+    if (Number.isInteger(rack) && rack >= 1 && rack <= racks.length) startAdd(racks[rack - 1]);
+  }, []);
 
   const resetForm = () => {
     setEditingId(null);

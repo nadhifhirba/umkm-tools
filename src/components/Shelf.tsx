@@ -133,7 +133,7 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
                 <span className="rak-cat">{category}</span>
               </h3>
               {addLink ? (
-                <Link href="/items" className="rak-add" aria-label={`Tambah barang ke Rak ${index + 1}`}>
+                <Link href={`/items?rak=${index + 1}`} className="rak-add" aria-label={`Tambah barang ke Rak ${index + 1}`}>
                   <PlusIcon size={16} />
                   <span>
                     Tambah<span className="rak-add-more"> barang</span>
