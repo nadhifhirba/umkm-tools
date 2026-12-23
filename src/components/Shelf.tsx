@@ -127,6 +127,12 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
         const open = openAt < 0 ? null : shown[openAt];
         return (
           <section className="rak" key={category} aria-label={`Rak ${index + 1}, ${category}`}>
+            {gaugeKey && index === 0 ? (
+              <p className="rak-key">
+                <span className="rak-key-tick" aria-hidden="true" />
+                garis = batas kulakan
+              </p>
+            ) : null}
             <div className="rak-head">
               <h3 className="rak-name">
                 <span className="rak-no">Rak {index + 1}</span>
@@ -141,12 +147,6 @@ export function Shelf({ items, lowOnly = false, keepId = null, addLink = false, 
                 </Link>
               ) : null}
             </div>
-            {gaugeKey && index === 0 ? (
-              <p className="rak-key">
-                <span className="rak-key-tick" aria-hidden="true" />
-                garis = batas kulakan
-              </p>
-            ) : null}
             <div className="rak-strip">
               {shown.length === 0 ? (
                 <p className="rak-empty">Rak kosong. Isi dari Katalog.</p>

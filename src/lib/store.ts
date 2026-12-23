@@ -42,7 +42,7 @@ const rows: Row[] = [
   ['Beras Ramos 5 kg', 72500, 'Sembako', 11, 4, 'karung'],
   ['Minyak Goreng 1 L', 18500, 'Sembako', 23, 8, 'botol'],
   ['Gula Pasir 1 kg', 17500, 'Sembako', 17, 6, 'kg'],
-  ['Telur Ayam 1 kg', 28000, 'Sembako', 3, 5, 'kg'],
+  ['Telur Ayam 1 kg', 28000, 'Sembako', 3, 5, 'pak'],
   ['Kopi Kapal Api 165 g', 16500, 'Minuman', 31, 8, 'bungkus'],
   ['Teh Celup Sariwangi', 7500, 'Minuman', 27, 8, 'kotak'],
   ['Air Mineral 600 ml', 3500, 'Minuman', 38, 12, 'botol'],
@@ -168,13 +168,16 @@ export const useAppStore = create<StoreState>()(
     }),
     {
       name: 'umkm-simple-tools',
-      version: 3,
+      version: 4,
       storage: safeStorage,
       skipHydration: true,
       partialize: (state) => ({ items: state.items, transactions: state.transactions, seeded: state.seeded }),
       migrate: (persisted, version) => {
         const old = (persisted ?? {}) as Partial<StoreState>;
         if (version < 3) return { items: demoItems, transactions: old.transactions ?? [], seeded: true } as StoreState;
+        if (version < 4 && old.items) {
+          return { ...old, items: old.items.map((item) => (item.name === 'Telur Ayam 1 kg' && item.unit === 'kg' ? { ...item, unit: 'pak' } : item)) } as StoreState;
+        }
         return old as StoreState;
       },
     },

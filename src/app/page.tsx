@@ -70,7 +70,7 @@ export default function ShelfPage() {
 
         <aside className="stage-side">
           <section className="restock" aria-labelledby="kulakan-title">
-            <h2 id="kulakan-title">Perlu kulakan</h2>
+            <h2 id="kulakan-title">Perlu kulakan, sisa stok</h2>
             {cleared ? (
               <p className="restock-done" role="status">
                 <span>
@@ -101,7 +101,7 @@ export default function ShelfPage() {
                       onClick={() => toggleLow(item.id, item.stock)}
                     >
                       <span className="restock-left" data-state={item.stock === 0 ? 'out' : item.stock <= item.min ? 'low' : 'ok'}>
-                        <small className="restock-sisa">Sisa</small>{item.stock}&nbsp;<small>{item.unit}</small>
+                        {item.stock}&nbsp;<small>{item.unit}</small>
                       </span>
                       <span className="restock-name">{item.name}</span>
                       {item.id === openLow ? null : <span className="restock-act">Isi stok</span>}
